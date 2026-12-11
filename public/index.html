@@ -263,7 +263,12 @@ return null;}
 // (weight_kg, reps, distance_km, time_s) with task_label = metricKey(text), so results can be compared
 // across days and cycles ("Last" and "Best").
 const FIELDS={weight_kg:{u:'kg',step:'0.5',ph:'kg',better:1,lbl:'Weight in kg'},reps:{u:'reps',step:'1',ph:'reps',better:1,lbl:'Best set in reps'},distance_km:{u:'km',step:'0.01',ph:'km',better:1,lbl:'Distance in km'},time_s:{u:'s',step:'0.01',ph:'sec',better:-1,lbl:'Time in seconds'}};
-function metricFields(t){const s=String(t);
+// Explicit tags in the exercise text decide the boxes: (log weight), (log reps), (log time), (log distance),
+// combinations like (log weight and reps) or (log weight, time), and (no log) for none.
+// Untagged exercises fall back to guessing from the name (below).
+const TAGF=[['weight_kg',/\b(weight|kg|load)\b/],['reps',/\breps?\b/],['distance_km',/\b(distance|km)\b/],['time_s',/\b(time|sec|seconds)\b/]];
+function tagFields(s){if(/\(\s*no[\s-]*log\s*\)/i.test(s))return [];const m=s.match(/\(\s*log\s+([^)]*)\)/i);if(!m)return null;const w=m[1].toLowerCase();const fs=TAGF.filter(([,r])=>r.test(w)).map(([f])=>f);return fs.length?fs:null;}
+function metricFields(t){const s=String(t);const tf=tagFields(s);if(tf)return tf;
 if(/\bsled\b/i.test(s)||/\(log weight and time\)/i.test(s))return ['weight_kg','time_s'];
 if(/\(log time\)/i.test(s))return ['time_s'];
 if(/\brun\b/i.test(s)&&/\d+\s*min\b/i.test(s)&&!/(jog|warm|cool)/i.test(s))return ['distance_km'];
