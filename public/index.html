@@ -164,10 +164,6 @@ body{max-width:520px;margin:0 auto;padding-bottom:120px;min-height:100vh}
 <label>Weight today (kg)</label>
 <input type="number" step="0.1" inputmode="decimal" id="weightInput" placeholder="—"/>
 </div>
-<div class="fuelcard" style="display:none">
-<h3>Fuel today</h3>
-<div></div>
-</div>
 
 </div>
 </section>
@@ -176,7 +172,7 @@ body{max-width:520px;margin:0 auto;padding-bottom:120px;min-height:100vh}
 <div id="planList"></div>
 </div>
 </section>
-<section id="fuel" class="screen"><div class="wrap"><div class="fuelcard"><h3>Macro goals (this cycle)</h3><div class="goalgrid"><div class="goalfield"><label>Protein (g)</label><input type="number" inputmode="decimal" id="goalProtein" placeholder="160"></div><div class="goalfield"><label>Carbs (g)</label><input type="number" inputmode="decimal" id="goalCarbs" placeholder="300"></div><div class="goalfield"><label>Fats (g)</label><input type="number" inputmode="decimal" id="goalFats" placeholder="70"></div><div class="goalfield"><label>Water (ml)</label><input type="number" inputmode="decimal" id="goalWater" placeholder="3000"></div><div class="goalfield"><label>Calories (auto from macros)</label><input type="number" id="goalCalories" placeholder="auto" readonly></div></div><button class="savegoals" id="saveGoals">Save goals</button></div><div class="fuelcard"><h3>Fuel today</h3><div id="fuelBody"></div></div></div></section><section id="summary" class="screen">
+<section id="summary" class="screen">
 <div class="wrap">
 <div class="statgrid">
 <div class="stat"><div class="v" id="sPct">0%</div><div class="k">Overall completion</div></div>
@@ -193,8 +189,8 @@ body{max-width:520px;margin:0 auto;padding-bottom:120px;min-height:100vh}
 </div>
 <div class="sumcard">
 <h3>Per-day breakdown</h3>
-<div id="sBreak"></div></div><div class="sumcard"><h3>Nutrition (averages)</h3><div id="nutriReport"></div>
-</div>
+<div id="sBreak"></div></div>
+
 <div class="actions">
 <button class="btn-primary" id="finishCycle">Finish cycle · Start new</button>
 </div>
@@ -211,7 +207,7 @@ body{max-width:520px;margin:0 auto;padding-bottom:120px;min-height:100vh}
 </main>
 <nav class="nav">
 <button id="tabToday" class="active"><span class="ic">◉</span>Today</button>
-<button id="tabPlan"><span class="ic">▤</span>Plan</button><button id="tabFuel"><span class="ic"><svg xmlns="http://www.w3.org/2000/svg" width="19" height="19" fill="currentColor" viewBox="0 0 16 16"><path d="M13 .5c0-.276-.226-.506-.498-.465-1.703.257-2.94 2.012-3 8.462a.5.5 0 0 0 .498.5c.56.01 1 .13 1 1.003v5.5a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5zM4.25 0a.25.25 0 0 1 .25.25v5.122a.128.128 0 0 0 .256.006l.233-5.14A.25.25 0 0 1 5.24 0h.522a.25.25 0 0 1 .25.238l.233 5.14a.128.128 0 0 0 .256-.006V.25A.25.25 0 0 1 6.75 0h.29a.5.5 0 0 1 .498.458l.423 5.07a1.69 1.69 0 0 1-1.059 1.711l-.053.022a.92.92 0 0 0-.58.884L6.47 15a.971.971 0 1 1-1.942 0l.202-6.855a.92.92 0 0 0-.58-.884l-.053-.022a1.69 1.69 0 0 1-1.059-1.712L3.462.458A.5.5 0 0 1 3.96 0z"/></svg></span>Fuel</button>
+<button id="tabPlan"><span class="ic">▤</span>Plan</button>
 <button id="tabSummary"><span class="ic">▣</span>Summary</button>
 </nav>
 <div class="toast" id="toast"></div>
@@ -493,10 +489,10 @@ const list=Object.values(by).sort((a,b)=>a.label.localeCompare(b.label));
 if(!list.length){el.innerHTML='<div class="sline"><span style="color:var(--muted)">Log weights, reps, km or times on your exercises to see your records here</span><span></span></div>';return;}
 el.innerHTML=list.map(p=>'<div class="prrow"><span>'+esc(p.label.charAt(0).toUpperCase()+p.label.slice(1))+'</span><span><b>'+fmtVal(p.f,p.v)+'</b> · cycle '+p.c+', day '+p.d+'</span></div>').join('');}
 function renderNutriReport(){const el=$('nutriReport');if(!el)return;const rows=S.nutrition||[];const logged=rows.filter(r=>r.protein_g!=null||r.carbs_g!=null||r.fats_g!=null||r.water_ml!=null);if(!logged.length){el.innerHTML='<div class="sline"><span style="color:var(--muted)">No nutrition logged yet</span><span></span></div>';return;}const avg=k=>{const vals=logged.map(r=>r[k]!=null?+r[k]:null).filter(x=>x!=null);if(!vals.length)return null;return vals.reduce((a,b)=>a+b,0)/vals.length;};const hit=(k,g)=>logged.filter(r=>r[k]!=null&&+r[k]>=g*0.9).length;const defs=[{k:'protein_g',lbl:'Protein',unit:'g'},{k:'carbs_g',lbl:'Carbs',unit:'g'},{k:'fats_g',lbl:'Fats',unit:'g'},{k:'water_ml',lbl:'Water',unit:'ml'},{k:'calories',lbl:'Calories',unit:'kcal'}];let h='';defs.forEach(d=>{const a=avg(d.k);const g=goalFor(d.k);const av=a==null?'—':Math.round(a)+' '+d.unit;const hc=a==null?'':' · '+hit(d.k,g)+'/'+logged.length+' days hit';h+='<div class="sline"><span>'+d.lbl+' (avg)</span><span>'+av+' / '+Math.round(g)+' '+d.unit+hc+'</span></div>';});h+='<div class="sline"><span>Days logged</span><span>'+logged.length+'</span></div>';el.innerHTML=h;}function showTab(t){
-['today','plan','fuel','summary'].forEach(x=>$(x).classList.toggle('active',t===x));
+['today','plan','summary'].forEach(x=>$(x).classList.toggle('active',t===x));
 $('tabToday').classList.toggle('active',t==='today');
 $('tabPlan').classList.toggle('active',t==='plan');
-$('tabSummary').classList.toggle('active',t==='summary');$('tabFuel').classList.toggle('active',t==='fuel');if(t==='fuel'){renderGoals();renderFuel();}
+$('tabSummary').classList.toggle('active',t==='summary');
 if(t==='plan')renderPlan();
 if(t==='summary')renderSummary();
 }
@@ -540,7 +536,7 @@ api('/api/weight',{cycle_id:cid(),day_num:cur,weight_kg:v}).then(()=>toast('Weig
   $('finishCycle').onclick=finishCycle;
   $('tabToday').onclick=()=>showTab('today');
   $('tabPlan').onclick=()=>showTab('plan');
-  $('tabSummary').onclick=()=>showTab('summary');$('tabFuel').onclick=()=>showTab('fuel');$('saveGoals').onclick=saveGoals;$('authSubmit').onclick=submitAuth;$('logoutBtn').onclick=logout;$('authPassword').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});setAuthMode('login');
+  $('tabSummary').onclick=()=>showTab('summary');$('authSubmit').onclick=submitAuth;$('logoutBtn').onclick=logout;$('authPassword').addEventListener('keydown',e=>{if(e.key==='Enter')submitAuth();});setAuthMode('login');
   var authMode='login';function showAuth(){$('authWrap').style.display='flex';$('logoutBtn').style.display='none';}function hideAuth(){$('authWrap').style.display='none';$('logoutBtn').style.display='block';}function setAuthMode(m){authMode=m;$('authTitle').textContent=m==='login'?'Welcome back':'Create your account';$('authSub').textContent=m==='login'?'Log in to your Football Program':'Start your own Football Program';$('authSubmit').textContent=m==='login'?'Log in':'Create account';$('authPassword').setAttribute('autocomplete',m==='login'?'current-password':'new-password');$('authToggle').innerHTML=m==='login'?'New here? <a id="authSwitch">Create an account</a>':'Have an account? <a id="authSwitch">Log in</a>';$('authSwitch').onclick=()=>{setAuthMode(authMode==='login'?'signup':'login');$('authErr').textContent='';};}async function submitAuth(){const email=$('authEmail').value.trim();const password=$('authPassword').value;$('authErr').textContent='';if(!email||!password){$('authErr').textContent='Please enter email and password';return;}$('authSubmit').disabled=true;try{const r=await fetch('/api/auth/'+(authMode==='login'?'login':'signup'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});const d=await r.json();if(!r.ok){$('authErr').textContent=d.error||'Something went wrong';}else{$('authPassword').value='';hideAuth();await init();showTab('today');}}catch(e){$('authErr').textContent='Network error';}$('authSubmit').disabled=false;}async function logout(){try{await fetch('/api/auth/logout',{method:'POST'});}catch(e){}location.reload();}async function init(){
     try{
       const r=await fetch('/api/state');if(r.status===401){showAuth();return false;}const data=await r.json();
@@ -564,7 +560,7 @@ api('/api/weight',{cycle_id:cid(),day_num:cur,weight_kg:v}).then(()=>toast('Weig
     toggleNameFields();
     function ensureWelcome(){if(document.getElementById('welcomeScreen'))return;var main=document.querySelector('main');if(!main)return;var sec=document.createElement('section');sec.id='welcomeScreen';sec.className='screen';sec.innerHTML='<div class="welcomewrap"><div class="welcomecard"><div class="emoji">\u26BD</div><h2 id="welcomeTitle">Welcome!</h2><p>Your account is ready. Your coach is preparing your personalized program.</p><p>You\u2019ll see your training plan here as soon as it\u2019s been set up. Check back soon!</p></div></div>';main.appendChild(sec);}
     ensureWelcome();
-    var _origShowTab=showTab;showTab=function(t){var hasProg=S&&S.days&&S.days.length>0;var nav=document.querySelector('.nav');var ws=document.getElementById('welcomeScreen');if(!hasProg){['today','plan','fuel','summary'].forEach(function(x){var el=document.getElementById(x);if(el)el.classList.remove('active');});if(ws)ws.classList.add('active');if(nav)nav.style.display='none';return;}if(ws)ws.classList.remove('active');if(nav)nav.style.display='';_origShowTab(t);};
+    var _origShowTab=showTab;showTab=function(t){var hasProg=S&&S.days&&S.days.length>0;var nav=document.querySelector('.nav');var ws=document.getElementById('welcomeScreen');if(!hasProg){['today','plan','summary'].forEach(function(x){var el=document.getElementById(x);if(el)el.classList.remove('active');});if(ws)ws.classList.add('active');if(nav)nav.style.display='none';return;}if(ws)ws.classList.remove('active');if(nav)nav.style.display='';_origShowTab(t);};
     function refreshIdentity(){var lbl=userLabel();var h1=document.querySelector('.header h1');if(h1&&lbl)h1.textContent=lbl;var sub=document.getElementById('subHdr');if(sub){if(S&&S.cycle){sub.textContent='Cycle '+S.cycle.cycle_num+' \u00B7 starts '+String(S.cycle.start_date).slice(0,10);}}var wt=document.getElementById('welcomeTitle');if(wt&&lbl)wt.textContent='Welcome, '+((S.user&&S.user.first_name)?S.user.first_name:lbl)+'!';}
     var _origInit=init;init=function(){return _origInit().then(function(res){refreshIdentity();showTab('today');return res;});};
     init();
