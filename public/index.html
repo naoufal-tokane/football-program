@@ -261,7 +261,7 @@ function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').repl
 // pull-ups / dips / push-ups written in sets get a best-reps box. Saved in task_progress.weight_kg / reps.
 function metricKind(t){const s=String(t);
 if(/^(assisted\s+)?(pull-?ups?|chin-?ups?|dips?|push-?ups?)\b/i.test(s)&&/\bsets?\b/i.test(s))return 'reps';
-if(/\b\d+\s*x\s*\d+/i.test(s)&&!/\b\d+\s*x\s*\d+\s*(s\b|sec|min)/i.test(s)&&!/(jump|bound|hop|shuttle|sprint|run|drill|plank|hold|hanging)/i.test(s))return 'kg';
+if(/\b\d+\s*x\s*\d+/i.test(s)&&!/\b\d+\s*x\s*\d+\s*(s\b|sec|min)/i.test(s)&&!/\b(jump|bound|hop|shuttle|sprint|run|drill|plank|hold|hanging)/i.test(s))return 'kg';
 return null;}
 // ---- Metrics: each measurable exercise gets one or more boxes. Values are saved in task_progress
 // (weight_kg, reps, distance_km, time_s) with task_label = metricKey(text), so results can be compared
