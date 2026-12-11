@@ -162,7 +162,7 @@ body{max-width:520px;margin:0 auto;padding-bottom:120px;min-height:100vh}
 </div>
 <div class="weighrow">
 <label>Weight today (kg)</label>
-<input type="number" step="0.1" inputmode="decimal" id="weightInput" placeholder="—"/>
+<input type="text" inputmode="decimal" autocomplete="off" id="weightInput" placeholder="—"/>
 </div>
 
 </div>
@@ -514,8 +514,8 @@ pm.forEach(i=>{if(taskDone(cur,'pm',i)){upsertTP(cur,'pm',i,false);api('/api/tas
 renderToday();toast('Day reset');
 }
 function saveWeight(){
-const v=parseFloat($('weightInput').value);
-if(isNaN(v))return;
+const v=parseFloat(String($('weightInput').value).trim().replace(',','.'));
+if(isNaN(v)||v<=0)return;
 const w=S.weights.find(x=>x.day_num===cur);
 if(w)w.weight_kg=v;else S.weights.push({day_num:cur,weight_kg:v});
 api('/api/weight',{cycle_id:cid(),day_num:cur,weight_kg:v}).then(()=>toast('Weight saved')).catch(()=>toast('Save failed'));
