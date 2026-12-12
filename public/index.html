@@ -60,6 +60,7 @@ body{max-width:520px;margin:0 auto;padding-bottom:120px;min-height:100vh}
 .rec .flag{font-weight:700;margin-right:6px;white-space:nowrap}.rec .flag.up{color:#22c55e}.rec .flag.down{color:#ef4444}
 .task.done .rec{text-decoration:none}
 .rec .chartlink{color:var(--accent-bright);font-weight:700;margin-left:6px;white-space:nowrap}
+.sheetbg{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}.sheet{width:100%;max-width:520px;background:var(--card);border:1px solid var(--border);border-bottom:none;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgba(0,0,0,.45);animation:sheetup .2s ease-out}@keyframes sheetup{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}.sheethead{display:flex;align-items:center;gap:10px;margin-bottom:8px}.sheethead h3{margin:0;flex:1;min-width:0;font-size:15px;font-weight:800;line-height:1.3}.sheethead .x{flex:0 0 auto;width:34px;height:34px;border-radius:10px;border:1px solid var(--border);background:#0e141b;color:var(--text);font-size:20px;line-height:1;cursor:pointer}.sheettabs{display:flex;gap:6px;margin-bottom:6px}.sheettabs button{padding:6px 12px;border-radius:9px;border:1px solid var(--border);background:#0e141b;color:var(--text);font-size:12px;font-weight:700;cursor:pointer}.sheettabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .prrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--border);font-size:13px}
 .prrow:first-child{border-top:none}
 .prrow span:last-child{color:var(--muted);text-align:right}
@@ -379,7 +380,7 @@ function bindTasks(){
 document.querySelectorAll('#amCard .task,#pmCard .task').forEach(el=>{
 el.onclick=(e)=>{if(e.target.closest('.metric'))return;const s=el.dataset.sess;const i=+el.dataset.i;
 // tapping the name of an exercise with logged history opens its chart; the checkbox always ticks it
-if(!e.target.closest('.box')){const d=dayData(cur);const c=chartFieldFor(stripTag(parseTasks(s==='am'?d.am_tasks:d.pm_tasks)[i]||''));if(c){openExerciseChart(c.key,c.f);return;}}
+if(!e.target.closest('.box')){const d=dayData(cur);const tx=stripTag(parseTasks(s==='am'?d.am_tasks:d.pm_tasks)[i]||'');const c=chartFieldFor(tx);if(c){openExerciseChart(c.key,c.f,tx);return;}}
 setTask(cur,s,i,!taskDone(cur,s,i));};
 });
 document.querySelectorAll('#amCard [data-metric],#pmCard [data-metric]').forEach(inp=>{
@@ -491,7 +492,15 @@ el.innerHTML=h;}
 // One point per session (best value that day); the best session is the green dot; Cn marks where each cycle starts.
 let _openChart=null;
 function chartFieldFor(t){const fs=metricFields(t);if(!fs.length)return null;const key=metricKey(t);const f=fs.find(f=>exSeries(key,f).length);return f?{key,f}:null;}
-function openExerciseChart(key,f){_openChart=key+'|'+f;showTab('summary');const r=document.querySelector('#prList .prrow.open');if(r){r.scrollIntoView({block:'start'});window.scrollBy(0,-70);}}
+// Opens an exercise's chart in a panel over the current screen (close with ×, a tap outside, or Esc).
+const FIELD_NAMES={weight_kg:'Weight',reps:'Reps',distance_km:'Distance',time_s:'Time'};
+function openExerciseChart(key,f,title){closeChartSheet();const fs=['weight_kg','reps','distance_km','time_s'].filter(x=>exSeries(key,x).length);if(!fs.length)return;let cf=fs.includes(f)?f:fs[0];
+const bg=document.createElement('div');bg.className='sheetbg';bg.id='chartSheet';
+const draw=()=>{bg.innerHTML='<div class="sheet" role="dialog" aria-modal="true" aria-label="'+esc(title||key)+' chart"><div class="sheethead"><h3>'+esc(title||(key.charAt(0).toUpperCase()+key.slice(1)))+'</h3><button class="x" aria-label="Close">\u00d7</button></div>'+(fs.length>1?'<div class="sheettabs">'+fs.map(x=>'<button data-f="'+x+'" class="'+(x===cf?'on':'')+'">'+FIELD_NAMES[x]+'</button>').join('')+'</div>':'')+exChartHTML(key,cf)+'</div>';
+bg.querySelector('.x').onclick=closeChartSheet;bg.querySelectorAll('[data-f]').forEach(b=>{b.onclick=()=>{cf=b.dataset.f;draw();};});};
+bg.onclick=e=>{if(e.target===bg)closeChartSheet();};draw();document.body.appendChild(bg);}
+function closeChartSheet(){const s=document.getElementById('chartSheet');if(s)s.remove();}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeChartSheet();});
 function exSeries(label,f){const by={};(S.records||[]).filter(r=>r.task_label===label&&r[f]!=null&&r[f]!==''&&!isLight(r.cycle_id,r.day_num)).forEach(r=>{const k=r.cycle_num+'|'+r.day_num;const v=+r[f];if(!(k in by)||(FIELDS[f].better>0?v>by[k].v:v<by[k].v))by[k]={c:r.cycle_num,d:r.day_num,v};});return Object.values(by).sort((a,b)=>a.c-b.c||a.d-b.d);}
 function exChartHTML(label,f){const pts=exSeries(label,f);if(pts.length<2)return '<div class="exchart"><div class="exnote">Only one session logged so far: log it again to see a trend</div></div>';
 const W=360,H=130,PL=34,PR=8,PT=10,PB=20;const ys=pts.map(p=>p.v);let mn=Math.min(...ys),mx=Math.max(...ys);const lo=mn,hi=mx;if(mn===mx){mn-=1;mx+=1;}const pad=(mx-mn)*0.1;mn-=pad;mx+=pad;
