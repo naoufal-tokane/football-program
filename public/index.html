@@ -54,14 +54,16 @@ body{max-width:520px;margin:0 auto;padding-bottom:120px;min-height:100vh}
 .metric .mf{display:flex;align-items:center;gap:4px}
 .rec{font-size:11.5px;color:var(--muted);margin-top:3px}
 .rec .pr{color:#22c55e}
-.rec .sug{color:var(--accent-bright);font-weight:700;margin-right:6px;white-space:nowrap}.rec .lightnote{color:#d97706;font-weight:700;margin-right:6px}
+.rec .lightnote{color:#d97706;font-weight:700;margin-right:6px}
 .lightbar{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:14px}.lightbar.on{border-color:#d97706}.lightbar div{flex:1;min-width:0}.lightbar b{display:block;font-size:14px}.lightbar span{font-size:11.5px;color:var(--muted)}.lightbar button{padding:8px 16px;border-radius:10px;border:1px solid var(--border);background:#0e141b;color:var(--text);font-weight:700;cursor:pointer}.lightbar button.on{background:#d97706;border-color:#d97706;color:#fff}
 .progstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}.ps{background:#0e141b;border:1px solid var(--border);border-radius:12px;padding:10px;text-align:center}.ps b{display:block;font-size:20px;font-weight:800}.ps span{font-size:11px;color:var(--muted)}.ps.up b{color:#22c55e}.ps.down b{color:#ef4444}.proghead{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:10px 0 2px}.sline .down{color:#ef4444;font-weight:700}
 .rec .flag{font-weight:700;margin-right:6px;white-space:nowrap}.rec .flag.up{color:#22c55e}.rec .flag.down{color:#ef4444}
 .task.done .rec{text-decoration:none}
+.sheetbg{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}.sheet{width:100%;max-width:480px;max-height:calc(100vh - 32px);overflow:auto;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;box-shadow:0 12px 40px rgba(0,0,0,.5);animation:sheetin .18s ease-out}@keyframes sheetin{from{transform:scale(.94);opacity:0}to{transform:none;opacity:1}}.sheethead{display:flex;align-items:center;gap:10px;margin-bottom:8px}.sheethead h3{margin:0;flex:1;min-width:0;font-size:15px;font-weight:800;line-height:1.3}.sheethead .x{flex:0 0 auto;width:34px;height:34px;border-radius:10px;border:1px solid var(--border);background:#0e141b;color:var(--text);font-size:20px;line-height:1;cursor:pointer}.sheettabs{display:flex;gap:6px;margin-bottom:6px}.sheettabs button{padding:6px 12px;border-radius:9px;border:1px solid var(--border);background:#0e141b;color:var(--text);font-size:12px;font-weight:700;cursor:pointer}.sheettabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .prrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--border);font-size:13px}
 .prrow:first-child{border-top:none}
 .prrow span:last-child{color:var(--muted);text-align:right}
+.prrow{cursor:pointer}.prrow .chev{color:var(--muted);margin-left:8px;display:inline-block;transition:transform .2s}.prrow.open .chev{transform:rotate(90deg)}.exchart{padding:4px 0 10px}.exchart svg{display:block;overflow:visible;width:100%;height:auto}.exline{fill:none;stroke:var(--accent-bright);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.exdot{fill:var(--accent-bright)}.exbest{fill:#22c55e;stroke:var(--card);stroke-width:1.5}.exgrid{stroke:var(--border);stroke-dasharray:3 3}.exsep{stroke:var(--border)}.exax{fill:var(--muted);font-size:10px}.exnote{font-size:11.5px;color:var(--muted);margin-top:4px}.exnote .up{color:#22c55e}.exnote .down{color:#ef4444}
 .circuit{background:#0e141b;border:1px solid var(--border);border-radius:14px;padding:14px;margin:8px 0 10px}
 .ct-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.6px}
 .ct-phase{color:var(--am)}
@@ -281,17 +283,12 @@ function fmtVal(f,v){if(v==null||v==='')return '';v=+v;return (f==='time_s'?(Mat
 function cycleNum(){return S.cycle?S.cycle.cycle_num:0;}
 // Compare with every other logged result of the same exercise (other days and other cycles).
 // ---- Light days: a day marked light (deload, ill, tired after a match...) still saves your numbers,
-// but they don't count for Last, Best, flags, records, progress or weight suggestions.
+// but they don't count for Last, Best, flags, records or progress.
 // Saved in task_progress with session 'mode', task_index 1 (done=true means light).
 function isLight(cyc,n){if(cyc===cid()){const r=S.task_progress.find(t=>t.day_num===n&&t.session==='mode'&&t.task_index===1);return !!(r&&r.done);}return (S.light||[]).some(l=>l.cycle_id===cyc&&l.day_num===n);}
 function setLight(n,on){upsertTP(n,'mode',1,on);renderToday();api('/api/task',{cycle_id:cid(),day_num:n,session:'mode',task_index:1,done:on}).then(()=>toast(on?'Light day: not counted':'Day counts again')).catch(()=>toast('Save failed'));}
 function dayHasMetrics(n){return visibleTasks(n,'am').concat(visibleTasks(n,'pm')).some(x=>metricFields(x.t).length);}
 function renderLightBar(){const el=$('lightBar');if(!el)return;if(!dayHasMetrics(cur)){el.innerHTML='';return;}const on=isLight(cid(),cur);el.innerHTML='<div class="lightbar'+(on?' on':'')+'"><div><b>Light day</b><span>'+(on?'Today\u2019s numbers don\u2019t count for Last, Best, flags or records':'Not at full strength? Turn on so today\u2019s numbers don\u2019t count')+'</span></div><button id="lightBtn" class="'+(on?'on':'')+'">'+(on?'On':'Off')+'</button></div>';$('lightBtn').onclick=()=>setLight(cur,!on);}
-function recDone(r){return r.cycle_id===cid()?taskDone(r.day_num,r.session,r.task_index):!!r.done;}
-// ---- Next weight: only for exercises logged in kg alone, based on the last counted session.
-// Ticked as done last time (all sets and reps hit) -> go up; not ticked -> repeat the same weight.
-function kgStep(w){return w<20?1:2.5;}
-function suggestKg(n,s,x){if(isLight(cid(),n))return null;const fs=metricFields(x.t);if(fs.length!==1||fs[0]!=='weight_kg')return null;const h=history(metricKey(x.t),n,'weight_kg');if(!h||h.last==null||!h.lastRow)return null;const up=recDone(h.lastRow);return {kg:up?Math.round((h.last+kgStep(h.last))*100)/100:h.last,up};}
 function history(key,n,f){const cur=cycleNum();const rows=(S.records||[]).filter(r=>r.task_label===key&&r[f]!=null&&!(r.cycle_id===cid()&&r.day_num===n)&&!isLight(r.cycle_id,r.day_num));
 if(!rows.length)return null;const better=FIELDS[f].better;
 let best=rows[0];rows.forEach(r=>{if(better>0?+r[f]>+best[f]:+r[f]<+best[f])best=r;});
@@ -303,9 +300,9 @@ if(f==='distance_km'&&v!==''){const p=fmtPace(runMinutes(x.t),v);if(p)parts.push
 if(!light&&h&&h.last!=null&&v!==''){const ch=Math.round((v-h.last)*100)/100;if(ch!==0){const up=FIELDS[f].better*ch>0;flags.push('<span class="flag '+(up?'up':'down')+'" title="'+(up?'Progress':'Less')+' vs last time">\u2691 '+(ch>0?'+':'\u2212')+fmtVal(f,Math.abs(ch))+'</span>');}}
 if(h){if(h.last!=null&&h.last!==h.best)parts.push('Last '+fmtVal(f,h.last));parts.push('Best '+fmtVal(f,h.best));
 if(!light&&v!==''&&(FIELDS[f].better>0?v>h.best:v<h.best))pr=true;}});
-const g=suggestKg(n,s,x);const sug=(g&&metricVal(n,s,x.i,'weight_kg')==='')?'<span class="sug" title="'+(g.up?'You ticked it as done last time: go up':'Not ticked as done last time: repeat this weight')+'">Try '+fmtVal('weight_kg',g.kg)+(g.up?' \u2191':' again')+'</span>':'';const ln=light?'<span class="lightnote">Light day \u00b7 not counted</span>':'';
+const ln=light?'<span class="lightnote">Light day \u00b7 not counted</span>':'';
 if(!parts.length&&!pr)return '<div class="rec">'+ln+(light?'':'First time: set your benchmark')+'</div>';
-return '<div class="rec">'+ln+sug+flags.join('')+(pr?'<b class="pr">New best!</b> ':'')+parts.join(' · ')+'</div>';}
+return '<div class="rec">'+ln+flags.join('')+(pr?'<b class="pr">New best!</b> ':'')+parts.join(' · ')+'</div>';}
 const _mTimers={};
 function setMetric(n,s,i,f,raw,label){raw=String(raw).trim().replace(',','.');const v=raw===''?null:parseFloat(raw);if(raw!==''&&(isNaN(v)||v<0))return;let r=tpRow(n,s,i);if(!r){r={day_num:n,session:s,task_index:i,done:false};S.task_progress.push(r);}
 r[f]=(f==='reps'&&v!=null)?Math.round(v):v;
@@ -313,7 +310,7 @@ const key=metricKey(label);
 // keep the in-memory records in sync so Last/Best and "New best!" update immediately
 S.records=S.records||[];let rec=S.records.find(q=>q.cycle_id===cid()&&q.day_num===n&&q.session===s&&q.task_index===i);if(!rec){rec={cycle_id:cid(),cycle_num:cycleNum(),day_num:n,session:s,task_index:i};S.records.push(rec);}rec.task_label=key;rec[f]=r[f];
 const k=n+s+i+f;clearTimeout(_mTimers[k]);_mTimers[k]=setTimeout(()=>{const b={cycle_id:cid(),day_num:n,session:s,task_index:i,task_label:key};b[f]=r[f];api('/api/task',b).then(x=>{if(x&&x.ok)toast('Saved');else toast('Save failed');}).catch(()=>toast('Save failed'));},700);}
-function metricHTML(n,s,x){const fs=metricFields(x.t);if(!fs.length)return '';const g=suggestKg(n,s,x);let h='<div class="metric">';fs.forEach(f=>{const F=FIELDS[f];h+='<label class="mf"><input type="text" inputmode="'+(f==='reps'?'numeric':'decimal')+'" autocomplete="off" data-metric="'+f+'" data-sess="'+s+'" data-i="'+x.i+'" value="'+esc(String(metricVal(n,s,x.i,f)))+'" placeholder="'+(f==='weight_kg'&&g?g.kg:F.ph)+'" aria-label="'+F.lbl+'"><span>'+F.u+'</span></label>';});return h+'</div>';}
+function metricHTML(n,s,x){const fs=metricFields(x.t);if(!fs.length)return '';let h='<div class="metric">';fs.forEach(f=>{const F=FIELDS[f];h+='<label class="mf"><input type="text" inputmode="'+(f==='reps'?'numeric':'decimal')+'" autocomplete="off" data-metric="'+f+'" data-sess="'+s+'" data-i="'+x.i+'" value="'+esc(String(metricVal(n,s,x.i,f)))+'" placeholder="'+F.ph+'" aria-label="'+F.lbl+'"><span>'+F.u+'</span></label>';});return h+'</div>';}
 function taskRow(n,sess,x,extraCls,pill){const dn=taskDone(n,sess,x.i);return '<div class="task'+(dn?' done':'')+(extraCls?' '+extraCls:'')+'" data-sess="'+sess+'" data-i="'+x.i+'"><div class="box">'+(dn?'✓':'')+'</div><div class="label">'+esc(x.t)+recHTML(n,sess,x)+'</div>'+(pill?'<span class="dur">'+pill+'</span>':'')+metricHTML(n,sess,x)+'</div>';}
 
 // ---- Circuits: a session with a "Repeat circuit xN" line becomes a timed circuit.
@@ -375,7 +372,10 @@ function setTask(n,s,i,dn){upsertTP(n,s,i,dn);renderToday();api('/api/task',{cyc
 function setCheck(n,i,dn){upsertCK(n,i,dn);renderChecklist();api('/api/checklist',{cycle_id:cid(),day_num:n,item_index:i,done:dn}).catch(()=>toast('Save failed'));}
 function bindTasks(){
 document.querySelectorAll('#amCard .task,#pmCard .task').forEach(el=>{
-el.onclick=(e)=>{if(e.target.closest('.metric'))return;const s=el.dataset.sess;const i=+el.dataset.i;setTask(cur,s,i,!taskDone(cur,s,i));};
+el.onclick=(e)=>{if(e.target.closest('.metric'))return;const s=el.dataset.sess;const i=+el.dataset.i;
+// tapping the name of an exercise with logged history opens its chart; the checkbox always ticks it
+if(!e.target.closest('.box')){const d=dayData(cur);const tx=stripTag(parseTasks(s==='am'?d.am_tasks:d.pm_tasks)[i]||'');const c=chartFieldFor(tx);if(c){openExerciseChart(c.key,c.f,tx);return;}}
+setTask(cur,s,i,!taskDone(cur,s,i));};
 });
 document.querySelectorAll('#amCard [data-metric],#pmCard [data-metric]').forEach(inp=>{
 inp.onclick=e=>e.stopPropagation();
@@ -482,10 +482,35 @@ function renderProgress(){const el=$('progList');if(!el)return;const p=computePr
 let h='<div class="progstats"><div class="ps up"><b>'+p.up+'</b><span>\u2691 Up</span></div><div class="ps down"><b>'+p.down+'</b><span>\u2691 Down</span></div><div class="ps"><b>'+p.same+'</b><span>Same</span></div></div>';
 if(p.downs.length)h+='<div class="proghead">Went down</div>'+p.downs.map(d=>'<div class="sline"><span>'+esc(d.label.charAt(0).toUpperCase()+d.label.slice(1))+'</span><span class="down">\u2691 '+(d.ch>0?'+':'\u2212')+esc(fmtVal(d.f,Math.abs(d.ch)))+' \u00b7 '+esc(dayName(d.day))+'</span></div>').join('');
 el.innerHTML=h;}
+// ---- Exercise charts: tap a personal record to see that exercise across all cycles (light days left out).
+// One point per session (best value that day); the best session is the green dot; Cn marks where each cycle starts.
+let _openChart=null;
+function chartFieldFor(t){const fs=metricFields(t);if(!fs.length)return null;const key=metricKey(t);const f=fs.find(f=>exSeries(key,f).length);return f?{key,f}:null;}
+// Opens an exercise's chart in a panel over the current screen (close with ×, a tap outside, or Esc).
+const FIELD_NAMES={weight_kg:'Weight',reps:'Reps',distance_km:'Distance',time_s:'Time'};
+function openExerciseChart(key,f,title){closeChartSheet();const fs=['weight_kg','reps','distance_km','time_s'].filter(x=>exSeries(key,x).length);if(!fs.length)return;let cf=fs.includes(f)?f:fs[0];
+const bg=document.createElement('div');bg.className='sheetbg';bg.id='chartSheet';
+const draw=()=>{bg.innerHTML='<div class="sheet" role="dialog" aria-modal="true" aria-label="'+esc(title||key)+' chart"><div class="sheethead"><h3>'+esc(title||(key.charAt(0).toUpperCase()+key.slice(1)))+'</h3><button class="x" aria-label="Close">\u00d7</button></div>'+(fs.length>1?'<div class="sheettabs">'+fs.map(x=>'<button data-f="'+x+'" class="'+(x===cf?'on':'')+'">'+FIELD_NAMES[x]+'</button>').join('')+'</div>':'')+exChartHTML(key,cf)+'</div>';
+bg.querySelector('.x').onclick=closeChartSheet;bg.querySelectorAll('[data-f]').forEach(b=>{b.onclick=()=>{cf=b.dataset.f;draw();};});};
+bg.onclick=e=>{if(e.target===bg)closeChartSheet();};draw();document.body.appendChild(bg);}
+function closeChartSheet(){const s=document.getElementById('chartSheet');if(s)s.remove();}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeChartSheet();});
+function exSeries(label,f){const by={};(S.records||[]).filter(r=>r.task_label===label&&r[f]!=null&&r[f]!==''&&!isLight(r.cycle_id,r.day_num)).forEach(r=>{const k=r.cycle_num+'|'+r.day_num;const v=+r[f];if(!(k in by)||(FIELDS[f].better>0?v>by[k].v:v<by[k].v))by[k]={c:r.cycle_num,d:r.day_num,v};});return Object.values(by).sort((a,b)=>a.c-b.c||a.d-b.d);}
+function exChartHTML(label,f){const pts=exSeries(label,f);if(pts.length<2)return '<div class="exchart"><div class="exnote">Only one session logged so far: log it again to see a trend</div></div>';
+const W=360,H=130,PL=34,PR=8,PT=10,PB=20;const ys=pts.map(p=>p.v);let mn=Math.min(...ys),mx=Math.max(...ys);const lo=mn,hi=mx;if(mn===mx){mn-=1;mx+=1;}const pad=(mx-mn)*0.1;mn-=pad;mx+=pad;
+const sx=i=>PL+i*(W-PL-PR)/(pts.length-1),sy=v=>PT+(mx-v)/(mx-mn)*(H-PT-PB);
+const bestV=FIELDS[f].better>0?hi:lo;
+let path='';pts.forEach((p,i)=>{path+=(i?'L':'M')+sx(i).toFixed(1)+' '+sy(p.v).toFixed(1);});
+let g='';(hi===lo?[hi]:[hi,lo]).forEach(v=>{const y=sy(v);g+='<line x1="'+PL+'" x2="'+(W-PR)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" class="exgrid"/><text x="'+(PL-4)+'" y="'+(y+3).toFixed(1)+'" class="exax" text-anchor="end">'+(Math.round(v*100)/100)+'</text>';});
+let cl='';let prevC=null;pts.forEach((p,i)=>{if(p.c!==prevC){const x=sx(i).toFixed(1);cl+='<text x="'+x+'" y="'+(H-5)+'" class="exax" text-anchor="'+(i===0?'start':i===pts.length-1?'end':'middle')+'">C'+p.c+'</text>';if(prevC!==null)cl+='<line x1="'+x+'" x2="'+x+'" y1="'+PT+'" y2="'+(H-PB)+'" class="exsep"/>';prevC=p.c;}});
+let dots='';pts.forEach((p,i)=>{const b=p.v===bestV;dots+='<circle cx="'+sx(i).toFixed(1)+'" cy="'+sy(p.v).toFixed(1)+'" r="'+(b?4:2.8)+'" class="'+(b?'exbest':'exdot')+'"><title>Cycle '+p.c+', day '+p.d+': '+fmtVal(f,p.v)+'</title></circle>';});
+const first=pts[0].v,last=pts[pts.length-1].v,ch=Math.round((last-first)*100)/100,good=FIELDS[f].better*ch>0;
+return '<div class="exchart"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(label)+' over time">'+g+cl+'<path d="'+path+'" class="exline"/>'+dots+'</svg><div class="exnote">'+pts.length+' sessions · first '+fmtVal(f,first)+' → latest '+fmtVal(f,last)+(ch?' <b class="'+(good?'up':'down')+'">('+(ch>0?'+':'−')+fmtVal(f,Math.abs(ch))+')</b>':'')+'</div></div>';}
 function renderRecords(){const el=$('prList');if(!el)return;const by={};(S.records||[]).filter(r=>!isLight(r.cycle_id,r.day_num)).forEach(r=>{['weight_kg','reps','distance_km','time_s'].forEach(f=>{if(r[f]==null)return;const k=r.task_label+'|'+f;const b=by[k];if(!b||(FIELDS[f].better>0?+r[f]>+b.v:+r[f]<+b.v))by[k]={label:r.task_label,f,v:+r[f],c:r.cycle_num,d:r.day_num};});});
 const list=Object.values(by).sort((a,b)=>a.label.localeCompare(b.label));
 if(!list.length){el.innerHTML='<div class="sline"><span style="color:var(--muted)">Log weights, reps, km or times on your exercises to see your records here</span><span></span></div>';return;}
-el.innerHTML=list.map(p=>'<div class="prrow"><span>'+esc(p.label.charAt(0).toUpperCase()+p.label.slice(1))+'</span><span><b>'+fmtVal(p.f,p.v)+'</b> · cycle '+p.c+', day '+p.d+'</span></div>').join('');}
+el.innerHTML=list.map((p,i)=>{const op=_openChart===p.label+'|'+p.f;return '<div class="prrow'+(op?' open':'')+'" data-pr="'+i+'"><span>'+esc(p.label.charAt(0).toUpperCase()+p.label.slice(1))+'</span><span><b>'+fmtVal(p.f,p.v)+'</b> · cycle '+p.c+', day '+p.d+'<span class="chev">\u203a</span></span></div>'+(op?exChartHTML(p.label,p.f):'');}).join('');
+el.querySelectorAll('[data-pr]').forEach(r=>{r.onclick=()=>{const p=list[+r.dataset.pr];const k=p.label+'|'+p.f;_openChart=_openChart===k?null:k;renderRecords();};});}
 function showTab(t){
 ['today','plan','summary'].forEach(x=>$(x).classList.toggle('active',t===x));
 $('tabToday').classList.toggle('active',t==='today');
