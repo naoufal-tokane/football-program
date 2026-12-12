@@ -62,6 +62,7 @@ body{max-width:520px;margin:0 auto;padding-bottom:120px;min-height:100vh}
 .prrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--border);font-size:13px}
 .prrow:first-child{border-top:none}
 .prrow span:last-child{color:var(--muted);text-align:right}
+.prrow{cursor:pointer}.prrow .chev{color:var(--muted);margin-left:8px;display:inline-block;transition:transform .2s}.prrow.open .chev{transform:rotate(90deg)}.exchart{padding:4px 0 10px}.exchart svg{display:block;overflow:visible;width:100%;height:auto}.exline{fill:none;stroke:var(--accent-bright);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.exdot{fill:var(--accent-bright)}.exbest{fill:#22c55e;stroke:var(--card);stroke-width:1.5}.exgrid{stroke:var(--border);stroke-dasharray:3 3}.exsep{stroke:var(--border)}.exax{fill:var(--muted);font-size:10px}.exnote{font-size:11.5px;color:var(--muted);margin-top:4px}.exnote .up{color:#22c55e}.exnote .down{color:#ef4444}
 .circuit{background:#0e141b;border:1px solid var(--border);border-radius:14px;padding:14px;margin:8px 0 10px}
 .ct-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.6px}
 .ct-phase{color:var(--am)}
@@ -482,10 +483,25 @@ function renderProgress(){const el=$('progList');if(!el)return;const p=computePr
 let h='<div class="progstats"><div class="ps up"><b>'+p.up+'</b><span>\u2691 Up</span></div><div class="ps down"><b>'+p.down+'</b><span>\u2691 Down</span></div><div class="ps"><b>'+p.same+'</b><span>Same</span></div></div>';
 if(p.downs.length)h+='<div class="proghead">Went down</div>'+p.downs.map(d=>'<div class="sline"><span>'+esc(d.label.charAt(0).toUpperCase()+d.label.slice(1))+'</span><span class="down">\u2691 '+(d.ch>0?'+':'\u2212')+esc(fmtVal(d.f,Math.abs(d.ch)))+' \u00b7 '+esc(dayName(d.day))+'</span></div>').join('');
 el.innerHTML=h;}
+// ---- Exercise charts: tap a personal record to see that exercise across all cycles (light days left out).
+// One point per session (best value that day); the best session is the green dot; Cn marks where each cycle starts.
+let _openChart=null;
+function exSeries(label,f){const by={};(S.records||[]).filter(r=>r.task_label===label&&r[f]!=null&&r[f]!==''&&!isLight(r.cycle_id,r.day_num)).forEach(r=>{const k=r.cycle_num+'|'+r.day_num;const v=+r[f];if(!(k in by)||(FIELDS[f].better>0?v>by[k].v:v<by[k].v))by[k]={c:r.cycle_num,d:r.day_num,v};});return Object.values(by).sort((a,b)=>a.c-b.c||a.d-b.d);}
+function exChartHTML(label,f){const pts=exSeries(label,f);if(pts.length<2)return '<div class="exchart"><div class="exnote">Only one session logged so far: log it again to see a trend</div></div>';
+const W=360,H=130,PL=34,PR=8,PT=10,PB=20;const ys=pts.map(p=>p.v);let mn=Math.min(...ys),mx=Math.max(...ys);const lo=mn,hi=mx;if(mn===mx){mn-=1;mx+=1;}const pad=(mx-mn)*0.1;mn-=pad;mx+=pad;
+const sx=i=>PL+i*(W-PL-PR)/(pts.length-1),sy=v=>PT+(mx-v)/(mx-mn)*(H-PT-PB);
+const bestV=FIELDS[f].better>0?hi:lo;
+let path='';pts.forEach((p,i)=>{path+=(i?'L':'M')+sx(i).toFixed(1)+' '+sy(p.v).toFixed(1);});
+let g='';(hi===lo?[hi]:[hi,lo]).forEach(v=>{const y=sy(v);g+='<line x1="'+PL+'" x2="'+(W-PR)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" class="exgrid"/><text x="'+(PL-4)+'" y="'+(y+3).toFixed(1)+'" class="exax" text-anchor="end">'+(Math.round(v*100)/100)+'</text>';});
+let cl='';let prevC=null;pts.forEach((p,i)=>{if(p.c!==prevC){const x=sx(i).toFixed(1);cl+='<text x="'+x+'" y="'+(H-5)+'" class="exax" text-anchor="'+(i===0?'start':i===pts.length-1?'end':'middle')+'">C'+p.c+'</text>';if(prevC!==null)cl+='<line x1="'+x+'" x2="'+x+'" y1="'+PT+'" y2="'+(H-PB)+'" class="exsep"/>';prevC=p.c;}});
+let dots='';pts.forEach((p,i)=>{const b=p.v===bestV;dots+='<circle cx="'+sx(i).toFixed(1)+'" cy="'+sy(p.v).toFixed(1)+'" r="'+(b?4:2.8)+'" class="'+(b?'exbest':'exdot')+'"><title>Cycle '+p.c+', day '+p.d+': '+fmtVal(f,p.v)+'</title></circle>';});
+const first=pts[0].v,last=pts[pts.length-1].v,ch=Math.round((last-first)*100)/100,good=FIELDS[f].better*ch>0;
+return '<div class="exchart"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(label)+' over time">'+g+cl+'<path d="'+path+'" class="exline"/>'+dots+'</svg><div class="exnote">'+pts.length+' sessions · first '+fmtVal(f,first)+' → latest '+fmtVal(f,last)+(ch?' <b class="'+(good?'up':'down')+'">('+(ch>0?'+':'−')+fmtVal(f,Math.abs(ch))+')</b>':'')+'</div></div>';}
 function renderRecords(){const el=$('prList');if(!el)return;const by={};(S.records||[]).filter(r=>!isLight(r.cycle_id,r.day_num)).forEach(r=>{['weight_kg','reps','distance_km','time_s'].forEach(f=>{if(r[f]==null)return;const k=r.task_label+'|'+f;const b=by[k];if(!b||(FIELDS[f].better>0?+r[f]>+b.v:+r[f]<+b.v))by[k]={label:r.task_label,f,v:+r[f],c:r.cycle_num,d:r.day_num};});});
 const list=Object.values(by).sort((a,b)=>a.label.localeCompare(b.label));
 if(!list.length){el.innerHTML='<div class="sline"><span style="color:var(--muted)">Log weights, reps, km or times on your exercises to see your records here</span><span></span></div>';return;}
-el.innerHTML=list.map(p=>'<div class="prrow"><span>'+esc(p.label.charAt(0).toUpperCase()+p.label.slice(1))+'</span><span><b>'+fmtVal(p.f,p.v)+'</b> · cycle '+p.c+', day '+p.d+'</span></div>').join('');}
+el.innerHTML=list.map((p,i)=>{const op=_openChart===p.label+'|'+p.f;return '<div class="prrow'+(op?' open':'')+'" data-pr="'+i+'"><span>'+esc(p.label.charAt(0).toUpperCase()+p.label.slice(1))+'</span><span><b>'+fmtVal(p.f,p.v)+'</b> · cycle '+p.c+', day '+p.d+'<span class="chev">\u203a</span></span></div>'+(op?exChartHTML(p.label,p.f):'');}).join('');
+el.querySelectorAll('[data-pr]').forEach(r=>{r.onclick=()=>{const p=list[+r.dataset.pr];const k=p.label+'|'+p.f;_openChart=_openChart===k?null:k;renderRecords();};});}
 function showTab(t){
 ['today','plan','summary'].forEach(x=>$(x).classList.toggle('active',t===x));
 $('tabToday').classList.toggle('active',t==='today');
