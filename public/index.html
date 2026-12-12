@@ -296,13 +296,13 @@ if(v!==''&&(FIELDS[f].better>0?v>h.best:v<h.best))pr=true;}});
 if(!parts.length&&!pr)return '<div class="rec">First time: set your benchmark</div>';
 return '<div class="rec">'+(pr?'<b class="pr">New best!</b> ':'')+parts.join(' · ')+'</div>';}
 const _mTimers={};
-function setMetric(n,s,i,f,raw,label){const v=raw===''?null:parseFloat(raw);if(raw!==''&&(isNaN(v)||v<0))return;let r=tpRow(n,s,i);if(!r){r={day_num:n,session:s,task_index:i,done:false};S.task_progress.push(r);}
+function setMetric(n,s,i,f,raw,label){raw=String(raw).trim().replace(',','.');const v=raw===''?null:parseFloat(raw);if(raw!==''&&(isNaN(v)||v<0))return;let r=tpRow(n,s,i);if(!r){r={day_num:n,session:s,task_index:i,done:false};S.task_progress.push(r);}
 r[f]=(f==='reps'&&v!=null)?Math.round(v):v;
 const key=metricKey(label);
 // keep the in-memory records in sync so Last/Best and "New best!" update immediately
 S.records=S.records||[];let rec=S.records.find(q=>q.cycle_id===cid()&&q.day_num===n&&q.session===s&&q.task_index===i);if(!rec){rec={cycle_id:cid(),cycle_num:cycleNum(),day_num:n,session:s,task_index:i};S.records.push(rec);}rec.task_label=key;rec[f]=r[f];
 const k=n+s+i+f;clearTimeout(_mTimers[k]);_mTimers[k]=setTimeout(()=>{const b={cycle_id:cid(),day_num:n,session:s,task_index:i,task_label:key};b[f]=r[f];api('/api/task',b).then(x=>{if(x&&x.ok)toast('Saved');else toast('Save failed');}).catch(()=>toast('Save failed'));},700);}
-function metricHTML(n,s,x){const fs=metricFields(x.t);if(!fs.length)return '';let h='<div class="metric">';fs.forEach(f=>{const F=FIELDS[f];h+='<label class="mf"><input type="number" inputmode="decimal" min="0" step="'+F.step+'" data-metric="'+f+'" data-sess="'+s+'" data-i="'+x.i+'" value="'+esc(String(metricVal(n,s,x.i,f)))+'" placeholder="'+F.ph+'" aria-label="'+F.lbl+'"><span>'+F.u+'</span></label>';});return h+'</div>';}
+function metricHTML(n,s,x){const fs=metricFields(x.t);if(!fs.length)return '';let h='<div class="metric">';fs.forEach(f=>{const F=FIELDS[f];h+='<label class="mf"><input type="text" inputmode="'+(f==='reps'?'numeric':'decimal')+'" autocomplete="off" data-metric="'+f+'" data-sess="'+s+'" data-i="'+x.i+'" value="'+esc(String(metricVal(n,s,x.i,f)))+'" placeholder="'+F.ph+'" aria-label="'+F.lbl+'"><span>'+F.u+'</span></label>';});return h+'</div>';}
 function taskRow(n,sess,x,extraCls,pill){const dn=taskDone(n,sess,x.i);return '<div class="task'+(dn?' done':'')+(extraCls?' '+extraCls:'')+'" data-sess="'+sess+'" data-i="'+x.i+'"><div class="box">'+(dn?'✓':'')+'</div><div class="label">'+esc(x.t)+recHTML(n,sess,x)+'</div>'+(pill?'<span class="dur">'+pill+'</span>':'')+metricHTML(n,sess,x)+'</div>';}
 
 // ---- Circuits: a session with a "Repeat circuit xN" line becomes a timed circuit.
