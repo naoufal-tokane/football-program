@@ -3,7 +3,10 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"/>
-<meta name="theme-color" content="#0b0f14"/>
+<meta name="theme-color" content="#0B0F0C"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet"/>
 <title>Football Program</title>
 <style>
 :root{--bg:#0b0f14;--card:#161c24;--border:#222b36;--text:#f5f7fa;--muted:#8a94a6;--accent:#2563eb;--accent-bright:#3b82f6;--am:#38bdf8;--radius:16px}
@@ -116,6 +119,55 @@ body{max-width:520px;margin:0 auto;padding-bottom:120px;min-height:100vh}
 .nav button.active{color:var(--accent-bright)}
 .authwrap{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}.authcard{width:100%;max-width:360px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px}.authcard h2{margin:0 0 4px;font-size:20px;font-weight:800}.authcard p.sub{margin:0 0 18px;font-size:13px;color:var(--muted)}.authcard label{display:block;font-size:12px;color:var(--muted);margin:12px 0 5px}.authcard input{width:100%;background:#0e141b;border:1px solid var(--border);border-radius:10px;color:var(--text);padding:11px 12px;font-size:15px}.authcard button.primary{width:100%;margin-top:18px;padding:13px;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;background:var(--accent);color:#fff;border:1px solid var(--accent)}.authcard .err{color:#f87171;font-size:12.5px;margin-top:12px;min-height:16px}.authcard .toggle{margin-top:16px;font-size:13px;color:var(--muted);text-align:center}.authcard .toggle a{color:var(--accent-bright);cursor:pointer;font-weight:700}.logoutbtn{position:absolute;top:16px;right:16px;background:#0e141b;color:var(--muted);border:1px solid var(--border);border-radius:10px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}.toast{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;padding:9px 16px;border-radius:20px;font-size:13px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;z-index:50}
 .toast.show{opacity:1}
+/* ---- Night pitch theme: near-black ground, lime for progress, coral for drops. Layered over the rules above. */
+:root{--bg:#0B0F0C;--card:#151A16;--border:#232A24;--text:#F2F5F0;--muted:#9AA59C;--accent:#C6F432;--accent-bright:#C6F432;--am:#C6F432;--radius:20px;--ink:#0B0F0C;--field:#0B0F0C;--down:#FF7A6B;--amber:#E0A030;--display:'Space Grotesk',Inter,system-ui,sans-serif}
+html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif}
+.header{background:rgba(11,15,12,.92)}
+.header h1,.daylabel .d,.ring .pct b,.ringinfo h2,.stat .v,.ps b,.ct-time,.authcard h2,.sheethead h3{font-family:var(--display);letter-spacing:-.02em}
+.header h1{font-size:22px;font-weight:700}
+.metric input,.weighrow input,.daynav button,.planrow .num,.bar,.circuit,.ps,.modebtns button,.authcard input,.sheethead .x,.sheettabs button{background:var(--field)}
+.today-pill,.btn-primary,.ct-btns button.go,.modebtns button.on,.authcard button.primary,.sheettabs button.on{color:var(--ink)}
+.rest-pill{color:var(--muted)}
+#ringArc{stroke:var(--accent)}
+.ring circle:first-child{stroke:var(--border)}
+.card{background:none;border:none;padding:0;margin-bottom:18px}
+.cardhead{padding:0 4px;margin-bottom:10px}
+.card.am h3,.card.pm h3{color:var(--muted);letter-spacing:.08em}
+.card.am .dot{background:var(--muted)}.card.pm .dot{background:var(--accent)}
+.task,.task:first-of-type{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;margin-bottom:8px}
+.task .box{width:28px;height:28px;border-radius:9px;border-color:#3A443B;color:var(--ink);font-weight:800}
+.task.done .box{background:var(--accent);border-color:var(--accent)}
+.task.done .label{text-decoration:none;color:var(--text)}
+.task .label{font-size:15px;font-weight:600}
+.task.station.now{background:color-mix(in srgb,var(--accent) 10%,var(--card));border-color:color-mix(in srgb,var(--accent) 40%,var(--border));margin:0 0 8px;padding:12px}
+.circuit{border-radius:18px}
+.metric input{width:68px;height:40px;border-radius:12px;font-family:var(--display);font-size:16px;font-weight:700;text-align:center}
+.metric input:focus,.weighrow input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.metric input::placeholder{font:500 12px Inter,system-ui,sans-serif;color:#7C877D}
+#finishCycle{background:transparent;color:var(--muted);border:1px solid var(--border);font-weight:600}
+.rec .pr,.rec .flag.up,.exnote .up,.ps.up b{color:var(--accent)}
+.rec .flag.down,.exnote .down,.ps.down b,.sline .down{color:var(--down)}
+.exbest{fill:var(--accent)}
+.lightbar.on{border-color:var(--amber)}.lightbar button.on{background:var(--amber);border-color:var(--amber)}.rec .lightnote{color:var(--amber)}
+.ct-phase.rest{color:var(--amber)}.ct-phase.done{color:var(--accent)}
+.planrow.istoday{border-color:var(--accent)}
+.nav{bottom:14px;width:calc(100% - 28px);max-width:492px;border:1px solid var(--border);border-radius:22px;background:rgba(21,26,22,.96);padding:6px;gap:6px}
+.nav button{flex-direction:row;justify-content:center;gap:8px;padding:12px 0;border-radius:16px;font-size:14px;font-weight:600}
+.nav button .ic{font-size:16px}
+.nav button.active{background:var(--accent);color:var(--ink);font-weight:700}
+.heat{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.hc{aspect-ratio:1;min-height:36px;border-radius:10px;border:1px solid transparent;background:#1C221D;color:var(--muted);font:700 12px Inter,system-ui,sans-serif;cursor:pointer;padding:0}
+.hc.full{background:var(--accent);color:var(--ink)}.hc.mid{background:#8DB12A;color:var(--ink)}.hc.part{background:#4E6420;color:var(--text)}
+.hc.rest{background:transparent;border:1px dashed #3A443B}
+.hc.light{box-shadow:inset 0 0 0 2px var(--amber)}
+.hc.now{outline:2px solid var(--text);outline-offset:2px}
+.heatkey{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:12px;font-size:11px;color:var(--muted)}
+.heatkey span{display:flex;align-items:center;gap:6px}.heatkey i{width:10px;height:10px;border-radius:3px;display:inline-block;box-sizing:border-box}
+.heatkey .full{background:var(--accent)}.heatkey .mid{background:#8DB12A}.heatkey .part{background:#4E6420}.heatkey .lightk{border:2px solid var(--amber)}.heatkey .restk{border:1px dashed #3A443B}
+.cyc{display:grid;grid-template-columns:76px 1fr 44px;align-items:center;gap:10px;padding:7px 0}
+.cyc .cl{font-size:13px;font-weight:600}.cyc .cl small{display:block;font-size:11px;font-weight:400;color:var(--muted)}
+.cbar{height:10px;border-radius:5px;background:var(--border);overflow:hidden}.cbar i{display:block;height:100%;border-radius:5px;background:var(--accent)}
+.cyc .cp{text-align:right;font-size:13px;font-weight:700}
 </style>
 </head>
 <body>
@@ -188,7 +240,7 @@ body{max-width:520px;margin:0 auto;padding-bottom:120px;min-height:100vh}
 <div id="progList"></div>
 </div>
 <div class="sumcard">
-<h3>Per-day breakdown</h3>
+<h3>Your 14 days</h3>
 <div id="sBreak"></div></div>
 
 <div class="actions">
@@ -199,7 +251,7 @@ body{max-width:520px;margin:0 auto;padding-bottom:120px;min-height:100vh}
 <div id="prList"></div>
 </div>
 <div class="sumcard">
-<h3>History</h3>
+<h3>Cycles compared</h3>
 <div id="histList"></div>
 </div>
 </div>
@@ -469,11 +521,13 @@ $('wStart').textContent=s.wStart!=null?s.wStart+' kg':'—';
 $('wEnd').textContent=s.wEnd!=null?s.wEnd+' kg':'—';
 $('wDelta').textContent=(s.wStart!=null&&s.wEnd!=null)?((s.wEnd-s.wStart>=0?'+':'')+(s.wEnd-s.wStart).toFixed(1)+' kg'):'—';
 let h='';
-s.per.forEach(p=>{h+='<div class="sline"><span>'+esc(dayName(p.n))+'</span><span>'+p.done+'/'+p.total+' · '+p.pct+'%</span></div>';});
-$('sBreak').innerHTML=h;
+// 14-day heatmap: shade by completion; dashed = rest day, amber ring = light day, outline = today. Tap a day to open it.
+h+='<div class="heat">';s.per.forEach(p=>{const d=dayData(p.n);const lt=isLight(cid(),p.n);const k=(p.total&&p.pct>=100)?'full':p.pct>=50?'mid':p.pct>0?'part':(d.is_rest?'rest':'none');h+='<button type="button" class="hc '+k+(lt?' light':'')+(p.n===todayDay?' now':'')+'" data-hd="'+p.n+'" aria-label="'+esc(dayName(p.n))+': '+p.done+' of '+p.total+' done'+(lt?', light day':'')+'">'+p.n+'</button>';});
+h+='</div><div class="heatkey"><span><i class="full"></i>All done</span><span><i class="mid"></i>Half or more</span><span><i class="part"></i>Started</span><span><i class="lightk"></i>Light day</span><span><i class="restk"></i>Rest</span></div>';
+$('sBreak').innerHTML=h;$('sBreak').querySelectorAll('[data-hd]').forEach(b=>{b.onclick=()=>{cur=+b.dataset.hd;showTab('today');renderToday();window.scrollTo(0,0);};});
 let hh='';
 if(!S.history||!S.history.length){hh='<div class="sline"><span style="color:var(--muted)">No finished cycles yet</span><span></span></div>';}
-else{S.history.forEach(c=>{const sm=c.summary||{};hh+='<div class="sline"><span>Cycle '+c.cycle_num+' · '+String(c.start_date||'').slice(0,10)+'</span><span>'+(sm.pct!=null?sm.pct+'%':'—')+(sm.up!=null?' \u00b7 \u2191'+sm.up+' \u2193'+sm.down:'')+'</span></div>';});}
+else{S.history.slice().reverse().forEach(c=>{const sm=c.summary||{};const pc=sm.pct!=null?Math.max(0,Math.min(100,+sm.pct)):null;hh+='<div class="cyc"><span class="cl">Cycle '+c.cycle_num+'<small>'+String(c.start_date||'').slice(0,10)+'</small></span><div class="cbar"><i style="width:'+(pc||0)+'%"></i></div><span class="cp">'+(pc!=null?pc+'%':'—')+'</span></div>'+(sm.up!=null?'<div class="ph-meta" style="font-size:11px;color:var(--muted);margin:-4px 0 4px 86px">\u2191'+sm.up+' up \u00b7 \u2193'+sm.down+' down</div>':'');});}
 $('histList').innerHTML=hh;renderRecords();renderProgress();
 }
 // ---- Progress vs last time for this cycle: every logged value compared with the previous counted one.
