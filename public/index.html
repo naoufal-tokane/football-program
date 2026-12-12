@@ -54,6 +54,9 @@ body{max-width:520px;margin:0 auto;padding-bottom:120px;min-height:100vh}
 .metric .mf{display:flex;align-items:center;gap:4px}
 .rec{font-size:11.5px;color:var(--muted);margin-top:3px}
 .rec .pr{color:#22c55e}
+.rec .sug{color:var(--accent-bright);font-weight:700;margin-right:6px;white-space:nowrap}.rec .lightnote{color:#d97706;font-weight:700;margin-right:6px}
+.lightbar{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:14px}.lightbar.on{border-color:#d97706}.lightbar div{flex:1;min-width:0}.lightbar b{display:block;font-size:14px}.lightbar span{font-size:11.5px;color:var(--muted)}.lightbar button{padding:8px 16px;border-radius:10px;border:1px solid var(--border);background:#0e141b;color:var(--text);font-weight:700;cursor:pointer}.lightbar button.on{background:#d97706;border-color:#d97706;color:#fff}
+.progstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}.ps{background:#0e141b;border:1px solid var(--border);border-radius:12px;padding:10px;text-align:center}.ps b{display:block;font-size:20px;font-weight:800}.ps span{font-size:11px;color:var(--muted)}.ps.up b{color:#22c55e}.ps.down b{color:#ef4444}.proghead{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:10px 0 2px}.sline .down{color:#ef4444;font-weight:700}
 .rec .flag{font-weight:700;margin-right:6px;white-space:nowrap}.rec .flag.up{color:#22c55e}.rec .flag.down{color:#ef4444}
 .task.done .rec{text-decoration:none}
 .prrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--border);font-size:13px}
@@ -88,17 +91,6 @@ body{max-width:520px;margin:0 auto;padding-bottom:120px;min-height:100vh}
 .weighrow{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:14px}
 .weighrow label{font-size:13px;color:var(--muted);flex:1}
 .weighrow input{width:92px;background:#0e141b;border:1px solid var(--border);border-radius:10px;color:var(--text);padding:9px 10px;font-size:15px;text-align:right}
-.fuelcard{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px 14px 6px;margin-bottom:14px}
-.fuelcard h3{margin:0 0 10px;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
-.fuelrow{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.fuelrow label{font-size:13px;color:var(--text);width:70px;flex:0 0 auto}
-.fuelrow input{width:72px;background:#0e141b;border:1px solid var(--border);border-radius:10px;color:var(--text);padding:8px 9px;font-size:14px;text-align:right}
-.fuelrow .fb{flex:1;min-width:0}
-.fuelrow .fbbar{height:6px;background:#0e141b;border-radius:6px;overflow:hidden;margin-top:5px}
-.fuelrow .fbbar i{display:block;height:100%;background:var(--accent-bright);border-radius:6px;transition:width .3s}
-.fuelrow .fbtxt{font-size:11px;color:var(--muted)}
-.calrow{display:flex;justify-content:space-between;font-size:13px;padding:8px 0 2px;border-top:1px solid var(--border);margin-top:2px}
-.calrow b{font-weight:800}.goalgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.goalfield{background:#0e141b;border:1px solid var(--border);border-radius:12px;padding:10px 12px}.goalfield label{display:block;font-size:11px;color:var(--muted);margin-bottom:5px}.goalfield input{width:100%;background:transparent;border:none;color:var(--text);font-size:16px;font-weight:700;text-align:left}.goalfield input:focus{outline:none}.goalgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.goalfield{background:#0e141b;border:1px solid var(--border);border-radius:12px;padding:10px 12px}.goalfield label{display:block;font-size:11px;color:var(--muted);margin-bottom:5px}.goalgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .planrow{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px;cursor:pointer}
 .planrow .num{min-width:64px;height:38px;flex:0 0 auto;padding:0 8px;white-space:nowrap;border-radius:10px;background:#0e141b;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:12px}
 .planrow.istoday{border-color:var(--accent)}
@@ -155,6 +147,7 @@ body{max-width:520px;margin:0 auto;padding-bottom:120px;min-height:100vh}
 </div>
 </div>
 <div id="modeBar"></div>
+<div id="lightBar"></div>
 <div id="amCard"></div>
 <div id="pmCard"></div>
 <div class="actions">
@@ -187,6 +180,10 @@ body{max-width:520px;margin:0 auto;padding-bottom:120px;min-height:100vh}
 <div class="sline"><span>Start</span><span id="wStart">—</span></div>
 <div class="sline"><span>Latest</span><span id="wEnd">—</span></div>
 <div class="sline"><span>Change</span><span id="wDelta">—</span></div>
+</div>
+<div class="sumcard">
+<h3>Progress vs last time (this cycle)</h3>
+<div id="progList"></div>
 </div>
 <div class="sumcard">
 <h3>Per-day breakdown</h3>
@@ -224,8 +221,7 @@ return DOW[((n-1)%7+1)%7];
 }
 const CHECK_ITEMS=['Both sessions done (or autoregulated)','8–9 h sleep','10 min mobility + prehab','Logged how I feel'];
 const WEEK=d=>d<=7?1:2;
-const NUTRI=[{k:'protein_g',lbl:'Protein',unit:'g',tgt:160,inp:'inProtein'},{k:'carbs_g',lbl:'Carbs',unit:'g',tgt:300,inp:'inCarbs'},{k:'fats_g',lbl:'Fats',unit:'g',tgt:70,inp:'inFats'},{k:'water_ml',lbl:'Water',unit:'ml',tgt:3000,inp:'inWater'}];
-let S={cycle:null,days:[],task_progress:[],weights:[],checklist:[],history:[],nutrition:[],goals:null};const GOAL_DEF={protein_g:160,carbs_g:300,fats_g:70,water_ml:3000,calories:2290};function goalCal(){return Math.round(goalFor('protein_g')*4+goalFor('carbs_g')*4+goalFor('fats_g')*9);}function goalFor(k){if(k==='calories')return goalCal();return (S.goals&&S.goals[k]!=null)?+S.goals[k]:GOAL_DEF[k];}
+let S={cycle:null,days:[],task_progress:[],weights:[],checklist:[],history:[],records:[],light:[]};
 let cur=1, todayDay=1;
 const $=id=>document.getElementById(id);
 const api=(p,b)=>fetch(p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:undefined).then(r=>r.json());
@@ -284,19 +280,32 @@ function metricVal(n,s,i,f){const r=tpRow(n,s,i);if(!r||r[f]==null)return '';ret
 function fmtVal(f,v){if(v==null||v==='')return '';v=+v;return (f==='time_s'?(Math.round(v*100)/100)+' s':f==='distance_km'?(Math.round(v*100)/100)+' km':v+' '+FIELDS[f].u);}
 function cycleNum(){return S.cycle?S.cycle.cycle_num:0;}
 // Compare with every other logged result of the same exercise (other days and other cycles).
-function history(key,n,f){const cur=cycleNum();const rows=(S.records||[]).filter(r=>r.task_label===key&&r[f]!=null&&!(r.cycle_id===cid()&&r.day_num===n));
+// ---- Light days: a day marked light (deload, ill, tired after a match...) still saves your numbers,
+// but they don't count for Last, Best, flags, records, progress or weight suggestions.
+// Saved in task_progress with session 'mode', task_index 1 (done=true means light).
+function isLight(cyc,n){if(cyc===cid()){const r=S.task_progress.find(t=>t.day_num===n&&t.session==='mode'&&t.task_index===1);return !!(r&&r.done);}return (S.light||[]).some(l=>l.cycle_id===cyc&&l.day_num===n);}
+function setLight(n,on){upsertTP(n,'mode',1,on);renderToday();api('/api/task',{cycle_id:cid(),day_num:n,session:'mode',task_index:1,done:on}).then(()=>toast(on?'Light day: not counted':'Day counts again')).catch(()=>toast('Save failed'));}
+function dayHasMetrics(n){return visibleTasks(n,'am').concat(visibleTasks(n,'pm')).some(x=>metricFields(x.t).length);}
+function renderLightBar(){const el=$('lightBar');if(!el)return;if(!dayHasMetrics(cur)){el.innerHTML='';return;}const on=isLight(cid(),cur);el.innerHTML='<div class="lightbar'+(on?' on':'')+'"><div><b>Light day</b><span>'+(on?'Today\u2019s numbers don\u2019t count for Last, Best, flags or records':'Not at full strength? Turn on so today\u2019s numbers don\u2019t count')+'</span></div><button id="lightBtn" class="'+(on?'on':'')+'">'+(on?'On':'Off')+'</button></div>';$('lightBtn').onclick=()=>setLight(cur,!on);}
+function recDone(r){return r.cycle_id===cid()?taskDone(r.day_num,r.session,r.task_index):!!r.done;}
+// ---- Next weight: only for exercises logged in kg alone, based on the last counted session.
+// Ticked as done last time (all sets and reps hit) -> go up; not ticked -> repeat the same weight.
+function kgStep(w){return w<20?1:2.5;}
+function suggestKg(n,s,x){if(isLight(cid(),n))return null;const fs=metricFields(x.t);if(fs.length!==1||fs[0]!=='weight_kg')return null;const h=history(metricKey(x.t),n,'weight_kg');if(!h||h.last==null||!h.lastRow)return null;const up=recDone(h.lastRow);return {kg:up?Math.round((h.last+kgStep(h.last))*100)/100:h.last,up};}
+function history(key,n,f){const cur=cycleNum();const rows=(S.records||[]).filter(r=>r.task_label===key&&r[f]!=null&&!(r.cycle_id===cid()&&r.day_num===n)&&!isLight(r.cycle_id,r.day_num));
 if(!rows.length)return null;const better=FIELDS[f].better;
 let best=rows[0];rows.forEach(r=>{if(better>0?+r[f]>+best[f]:+r[f]<+best[f])best=r;});
 const earlier=rows.filter(r=>r.cycle_num<cur||(r.cycle_num===cur&&r.day_num<n)).sort((a,b)=>a.cycle_num-b.cycle_num||a.day_num-b.day_num);
-const last=earlier.length?earlier[earlier.length-1]:null;return {best:+best[f],last:last?+last[f]:null};}
-function recHTML(n,s,x){const fs=metricFields(x.t);if(!fs.length)return '';const key=metricKey(x.t);const parts=[];const flags=[];let pr=false;
+const last=earlier.length?earlier[earlier.length-1]:null;return {best:+best[f],last:last?+last[f]:null,lastRow:last};}
+function recHTML(n,s,x){const fs=metricFields(x.t);if(!fs.length)return '';const key=metricKey(x.t);const light=isLight(cid(),n);const parts=[];const flags=[];let pr=false;
 fs.forEach(f=>{const h=history(key,n,f);const v=metricVal(n,s,x.i,f);
 if(f==='distance_km'&&v!==''){const p=fmtPace(runMinutes(x.t),v);if(p)parts.push('Pace '+p);}
-if(h&&h.last!=null&&v!==''){const ch=Math.round((v-h.last)*100)/100;if(ch!==0){const up=FIELDS[f].better*ch>0;flags.push('<span class="flag '+(up?'up':'down')+'" title="'+(up?'Progress':'Less')+' vs last time">\u2691 '+(ch>0?'+':'\u2212')+fmtVal(f,Math.abs(ch))+'</span>');}}
+if(!light&&h&&h.last!=null&&v!==''){const ch=Math.round((v-h.last)*100)/100;if(ch!==0){const up=FIELDS[f].better*ch>0;flags.push('<span class="flag '+(up?'up':'down')+'" title="'+(up?'Progress':'Less')+' vs last time">\u2691 '+(ch>0?'+':'\u2212')+fmtVal(f,Math.abs(ch))+'</span>');}}
 if(h){if(h.last!=null&&h.last!==h.best)parts.push('Last '+fmtVal(f,h.last));parts.push('Best '+fmtVal(f,h.best));
-if(v!==''&&(FIELDS[f].better>0?v>h.best:v<h.best))pr=true;}});
-if(!parts.length&&!pr)return '<div class="rec">First time: set your benchmark</div>';
-return '<div class="rec">'+flags.join('')+(pr?'<b class="pr">New best!</b> ':'')+parts.join(' · ')+'</div>';}
+if(!light&&v!==''&&(FIELDS[f].better>0?v>h.best:v<h.best))pr=true;}});
+const g=suggestKg(n,s,x);const sug=(g&&metricVal(n,s,x.i,'weight_kg')==='')?'<span class="sug" title="'+(g.up?'You ticked it as done last time: go up':'Not ticked as done last time: repeat this weight')+'">Try '+fmtVal('weight_kg',g.kg)+(g.up?' \u2191':' again')+'</span>':'';const ln=light?'<span class="lightnote">Light day \u00b7 not counted</span>':'';
+if(!parts.length&&!pr)return '<div class="rec">'+ln+(light?'':'First time: set your benchmark')+'</div>';
+return '<div class="rec">'+ln+sug+flags.join('')+(pr?'<b class="pr">New best!</b> ':'')+parts.join(' · ')+'</div>';}
 const _mTimers={};
 function setMetric(n,s,i,f,raw,label){raw=String(raw).trim().replace(',','.');const v=raw===''?null:parseFloat(raw);if(raw!==''&&(isNaN(v)||v<0))return;let r=tpRow(n,s,i);if(!r){r={day_num:n,session:s,task_index:i,done:false};S.task_progress.push(r);}
 r[f]=(f==='reps'&&v!=null)?Math.round(v):v;
@@ -304,7 +313,7 @@ const key=metricKey(label);
 // keep the in-memory records in sync so Last/Best and "New best!" update immediately
 S.records=S.records||[];let rec=S.records.find(q=>q.cycle_id===cid()&&q.day_num===n&&q.session===s&&q.task_index===i);if(!rec){rec={cycle_id:cid(),cycle_num:cycleNum(),day_num:n,session:s,task_index:i};S.records.push(rec);}rec.task_label=key;rec[f]=r[f];
 const k=n+s+i+f;clearTimeout(_mTimers[k]);_mTimers[k]=setTimeout(()=>{const b={cycle_id:cid(),day_num:n,session:s,task_index:i,task_label:key};b[f]=r[f];api('/api/task',b).then(x=>{if(x&&x.ok)toast('Saved');else toast('Save failed');}).catch(()=>toast('Save failed'));},700);}
-function metricHTML(n,s,x){const fs=metricFields(x.t);if(!fs.length)return '';let h='<div class="metric">';fs.forEach(f=>{const F=FIELDS[f];h+='<label class="mf"><input type="text" inputmode="'+(f==='reps'?'numeric':'decimal')+'" autocomplete="off" data-metric="'+f+'" data-sess="'+s+'" data-i="'+x.i+'" value="'+esc(String(metricVal(n,s,x.i,f)))+'" placeholder="'+F.ph+'" aria-label="'+F.lbl+'"><span>'+F.u+'</span></label>';});return h+'</div>';}
+function metricHTML(n,s,x){const fs=metricFields(x.t);if(!fs.length)return '';const g=suggestKg(n,s,x);let h='<div class="metric">';fs.forEach(f=>{const F=FIELDS[f];h+='<label class="mf"><input type="text" inputmode="'+(f==='reps'?'numeric':'decimal')+'" autocomplete="off" data-metric="'+f+'" data-sess="'+s+'" data-i="'+x.i+'" value="'+esc(String(metricVal(n,s,x.i,f)))+'" placeholder="'+(f==='weight_kg'&&g?g.kg:F.ph)+'" aria-label="'+F.lbl+'"><span>'+F.u+'</span></label>';});return h+'</div>';}
 function taskRow(n,sess,x,extraCls,pill){const dn=taskDone(n,sess,x.i);return '<div class="task'+(dn?' done':'')+(extraCls?' '+extraCls:'')+'" data-sess="'+sess+'" data-i="'+x.i+'"><div class="box">'+(dn?'✓':'')+'</div><div class="label">'+esc(x.t)+recHTML(n,sess,x)+'</div>'+(pill?'<span class="dur">'+pill+'</span>':'')+metricHTML(n,sess,x)+'</div>';}
 
 // ---- Circuits: a session with a "Repeat circuit xN" line becomes a timed circuit.
@@ -401,38 +410,14 @@ $('ringTitle').textContent=d.title||dayName(cur);
 $('ringSub').textContent=c.done+' of '+c.total+' tasks complete';
 $('ringArc').style.strokeDashoffset=264-264*(c.pct/100);
 renderModeBar();
+renderLightBar();
 $('amCard').innerHTML=am.length?renderCard(cur,'am',am):'';
 $('pmCard').innerHTML=pm.length?renderCard(cur,'pm',pm):'';
 bindTasks();
 const w=S.weights.find(x=>x.day_num===cur);
 $('weightInput').value=w?w.weight_kg:'';
 renderChecklist();
-renderFuel();
 }
-function fuelVal(k){const r=S.nutrition.find(x=>x.day_num===cur);return r&&r[k]!=null?+r[k]:null;}
-function renderFuel(){
-if(!$('fuelBody'))return;
-let h='';
-NUTRI.forEach(n=>{
-const v=fuelVal(n.k);const cv=v==null?0:v;const pct=Math.min(100,Math.round(cv/goalFor(n.k)*100));
-h+='<div class="fuelrow"><label>'+n.lbl+'</label><div class="fb"><div class="fbbar"><i style="width:'+pct+'%"></i></div><div class="fbtxt">'+cv+' / '+goalFor(n.k)+' '+n.unit+'</div></div><input type="number" inputmode="decimal" id="'+n.inp+'" value="'+(v==null?'':v)+'" placeholder="—"></div>';
-});
-const p=fuelVal('protein_g')||0,c=fuelVal('carbs_g')||0,f=fuelVal('fats_g')||0;
-const kcal=Math.round(p*4+c*4+f*9);
-h+='<div class="calrow"><span>Calories (from macros)</span><b>'+kcal+' kcal</b></div>';
-$('fuelBody').innerHTML=h;
-NUTRI.forEach(n=>{const el=$(n.inp);if(el)el.oninput=function(){updateFuelLive();saveNutritionDebounced();};});
-}
-function updateFuelLive(){const body=$('fuelBody');if(!body)return;const rows=body.querySelectorAll('.fuelrow');NUTRI.forEach((n,idx)=>{const row=rows[idx];if(!row)return;const el=$(n.inp);const vv=el&&el.value!==''?parseFloat(el.value):null;const cv=(vv==null||isNaN(vv))?0:vv;const pct=Math.min(100,Math.round(cv/goalFor(n.k)*100));const bar=row.querySelector('.fbbar i');if(bar)bar.style.width=pct+'%';const txt=row.querySelector('.fbtxt');if(txt)txt.textContent=cv+' / '+goalFor(n.k)+' '+n.unit;});const gv=id=>{const e=$(id);const x=e&&e.value!==''?parseFloat(e.value):0;return isNaN(x)?0:x;};const kcal=Math.round(gv('inProtein')*4+gv('inCarbs')*4+gv('inFats')*9);const cb=body.querySelector('.calrow b');if(cb)cb.textContent=kcal+' kcal';}function saveNutrition(){
-const num=id=>{const el=$(id);if(!el)return null;const v=parseFloat(el.value);return isNaN(v)?null:v;};
-const p=num('inProtein'),c=num('inCarbs'),f=num('inFats'),w=num('inWater');
-const kcal=(p!=null||c!=null||f!=null)?Math.round((p||0)*4+(c||0)*4+(f||0)*9):null;
-const rec={day_num:cur,protein_g:p,carbs_g:c,fats_g:f,calories:kcal,water_ml:w};
-const r=S.nutrition.find(x=>x.day_num===cur);if(r)Object.assign(r,rec);else S.nutrition.push(rec);
-api('/api/nutrition',{cycle_id:cid(),day_num:cur,protein_g:p,carbs_g:c,fats_g:f,calories:kcal,water_ml:w}).catch(()=>toast('Save failed'));
-}
-let _nutriTimer;
-function saveNutritionDebounced(){clearTimeout(_nutriTimer);_nutriTimer=setTimeout(saveNutrition,800);}function renderGoals(){if(!$('goalProtein'))return;$('goalProtein').value=(S.goals&&S.goals.protein_g!=null)?S.goals.protein_g:'';$('goalCarbs').value=(S.goals&&S.goals.carbs_g!=null)?S.goals.carbs_g:'';$('goalFats').value=(S.goals&&S.goals.fats_g!=null)?S.goals.fats_g:'';$('goalWater').value=(S.goals&&S.goals.water_ml!=null)?S.goals.water_ml:'';updateGoalCal();['goalProtein','goalCarbs','goalFats'].forEach(id=>{const e=$(id);if(e)e.oninput=updateGoalCal;});}function updateGoalCal(){const gv=id=>{const e=$(id);const x=e&&e.value!==''?parseFloat(e.value):(GOAL_DEF[id==='goalProtein'?'protein_g':id==='goalCarbs'?'carbs_g':'fats_g']);return isNaN(x)?0:x;};const el=$('goalCalories');if(el)el.value=Math.round(gv('goalProtein')*4+gv('goalCarbs')*4+gv('goalFats')*9);}function saveGoals(){const num=id=>{const el=$(id);if(!el||el.value==='')return null;const v=parseFloat(el.value);return isNaN(v)?null:v;};const g={protein_g:num('goalProtein'),carbs_g:num('goalCarbs'),fats_g:num('goalFats'),water_ml:num('goalWater')};g.calories=Math.round((g.protein_g||0)*4+(g.carbs_g||0)*4+(g.fats_g||0)*9);S.goals=g;api('/api/cycle-goals',{cycle_id:cid(),protein_g:g.protein_g,carbs_g:g.carbs_g,fats_g:g.fats_g,water_ml:g.water_ml,calories:g.calories}).then(()=>toast('Goals saved')).catch(()=>toast('Save failed'));renderFuel();}function renderGoals(){if(!$('goalProtein'))return;$('goalProtein').value=(S.goals&&S.goals.protein_g!=null)?S.goals.protein_g:'';$('goalCarbs').value=(S.goals&&S.goals.carbs_g!=null)?S.goals.carbs_g:'';$('goalFats').value=(S.goals&&S.goals.fats_g!=null)?S.goals.fats_g:'';$('goalWater').value=(S.goals&&S.goals.water_ml!=null)?S.goals.water_ml:'';updateGoalCal();['goalProtein','goalCarbs','goalFats'].forEach(id=>{const e=$(id);if(e)e.oninput=updateGoalCal;});}function updateGoalCal(){const gv=id=>{const e=$(id);const x=e&&e.value!==''?parseFloat(e.value):(GOAL_DEF[id==='goalProtein'?'protein_g':id==='goalCarbs'?'carbs_g':'fats_g']);return isNaN(x)?0:x;};const el=$('goalCalories');if(el)el.value=Math.round(gv('goalProtein')*4+gv('goalCarbs')*4+gv('goalFats')*9);}
 function renderPlan(){
 let h='';
 for(let n=1;n<=14;n++){
@@ -488,14 +473,20 @@ s.per.forEach(p=>{h+='<div class="sline"><span>'+esc(dayName(p.n))+'</span><span
 $('sBreak').innerHTML=h;
 let hh='';
 if(!S.history||!S.history.length){hh='<div class="sline"><span style="color:var(--muted)">No finished cycles yet</span><span></span></div>';}
-else{S.history.forEach(c=>{const sm=c.summary||{};hh+='<div class="sline"><span>Cycle '+c.cycle_num+' · '+String(c.start_date||'').slice(0,10)+'</span><span>'+(sm.pct!=null?sm.pct+'%':'—')+'</span></div>';});}
-$('histList').innerHTML=hh;renderRecords();renderNutriReport();
+else{S.history.forEach(c=>{const sm=c.summary||{};hh+='<div class="sline"><span>Cycle '+c.cycle_num+' · '+String(c.start_date||'').slice(0,10)+'</span><span>'+(sm.pct!=null?sm.pct+'%':'—')+(sm.up!=null?' \u00b7 \u2191'+sm.up+' \u2193'+sm.down:'')+'</span></div>';});}
+$('histList').innerHTML=hh;renderRecords();renderProgress();
 }
-function renderRecords(){const el=$('prList');if(!el)return;const by={};(S.records||[]).forEach(r=>{['weight_kg','reps','distance_km','time_s'].forEach(f=>{if(r[f]==null)return;const k=r.task_label+'|'+f;const b=by[k];if(!b||(FIELDS[f].better>0?+r[f]>+b.v:+r[f]<+b.v))by[k]={label:r.task_label,f,v:+r[f],c:r.cycle_num,d:r.day_num};});});
+// ---- Progress vs last time for this cycle: every logged value compared with the previous counted one.
+function computeProgress(){const out={up:0,down:0,same:0,downs:[]};(S.records||[]).filter(r=>r.cycle_id===cid()&&!isLight(r.cycle_id,r.day_num)).forEach(r=>{['weight_kg','reps','distance_km','time_s'].forEach(f=>{if(r[f]==null||r[f]==='')return;const h=history(r.task_label,r.day_num,f);if(!h||h.last==null)return;const ch=Math.round((+r[f]-h.last)*100)/100;const d=FIELDS[f].better*ch;if(d>0)out.up++;else if(d<0){out.down++;out.downs.push({label:r.task_label,f,ch,day:r.day_num});}else out.same++;});});out.downs.sort((a,b)=>a.day-b.day);return out;}
+function renderProgress(){const el=$('progList');if(!el)return;const p=computeProgress();if(!p.up&&!p.down&&!p.same){el.innerHTML='<div class="sline"><span style="color:var(--muted)">Log an exercise a second time to compare with last time</span><span></span></div>';return;}
+let h='<div class="progstats"><div class="ps up"><b>'+p.up+'</b><span>\u2691 Up</span></div><div class="ps down"><b>'+p.down+'</b><span>\u2691 Down</span></div><div class="ps"><b>'+p.same+'</b><span>Same</span></div></div>';
+if(p.downs.length)h+='<div class="proghead">Went down</div>'+p.downs.map(d=>'<div class="sline"><span>'+esc(d.label.charAt(0).toUpperCase()+d.label.slice(1))+'</span><span class="down">\u2691 '+(d.ch>0?'+':'\u2212')+esc(fmtVal(d.f,Math.abs(d.ch)))+' \u00b7 '+esc(dayName(d.day))+'</span></div>').join('');
+el.innerHTML=h;}
+function renderRecords(){const el=$('prList');if(!el)return;const by={};(S.records||[]).filter(r=>!isLight(r.cycle_id,r.day_num)).forEach(r=>{['weight_kg','reps','distance_km','time_s'].forEach(f=>{if(r[f]==null)return;const k=r.task_label+'|'+f;const b=by[k];if(!b||(FIELDS[f].better>0?+r[f]>+b.v:+r[f]<+b.v))by[k]={label:r.task_label,f,v:+r[f],c:r.cycle_num,d:r.day_num};});});
 const list=Object.values(by).sort((a,b)=>a.label.localeCompare(b.label));
 if(!list.length){el.innerHTML='<div class="sline"><span style="color:var(--muted)">Log weights, reps, km or times on your exercises to see your records here</span><span></span></div>';return;}
 el.innerHTML=list.map(p=>'<div class="prrow"><span>'+esc(p.label.charAt(0).toUpperCase()+p.label.slice(1))+'</span><span><b>'+fmtVal(p.f,p.v)+'</b> · cycle '+p.c+', day '+p.d+'</span></div>').join('');}
-function renderNutriReport(){const el=$('nutriReport');if(!el)return;const rows=S.nutrition||[];const logged=rows.filter(r=>r.protein_g!=null||r.carbs_g!=null||r.fats_g!=null||r.water_ml!=null);if(!logged.length){el.innerHTML='<div class="sline"><span style="color:var(--muted)">No nutrition logged yet</span><span></span></div>';return;}const avg=k=>{const vals=logged.map(r=>r[k]!=null?+r[k]:null).filter(x=>x!=null);if(!vals.length)return null;return vals.reduce((a,b)=>a+b,0)/vals.length;};const hit=(k,g)=>logged.filter(r=>r[k]!=null&&+r[k]>=g*0.9).length;const defs=[{k:'protein_g',lbl:'Protein',unit:'g'},{k:'carbs_g',lbl:'Carbs',unit:'g'},{k:'fats_g',lbl:'Fats',unit:'g'},{k:'water_ml',lbl:'Water',unit:'ml'},{k:'calories',lbl:'Calories',unit:'kcal'}];let h='';defs.forEach(d=>{const a=avg(d.k);const g=goalFor(d.k);const av=a==null?'—':Math.round(a)+' '+d.unit;const hc=a==null?'':' · '+hit(d.k,g)+'/'+logged.length+' days hit';h+='<div class="sline"><span>'+d.lbl+' (avg)</span><span>'+av+' / '+Math.round(g)+' '+d.unit+hc+'</span></div>';});h+='<div class="sline"><span>Days logged</span><span>'+logged.length+'</span></div>';el.innerHTML=h;}function showTab(t){
+function showTab(t){
 ['today','plan','summary'].forEach(x=>$(x).classList.toggle('active',t===x));
 $('tabToday').classList.toggle('active',t==='today');
 $('tabPlan').classList.toggle('active',t==='plan');
@@ -527,7 +518,7 @@ api('/api/weight',{cycle_id:cid(),day_num:cur,weight_kg:v}).then(()=>toast('Weig
   async function finishCycle(){
     const s=computeSummary();
     if(!confirm('Finish this cycle and start a new one? Your progress will be archived and the forms reset.'))return;
-    const summary={pct:s.pct,done:s.done,total:s.total,best:s.best,worst:s.worst,wStart:s.wStart,wEnd:s.wEnd};
+    const pg=computeProgress();const summary={pct:s.pct,done:s.done,total:s.total,best:s.best,worst:s.worst,wStart:s.wStart,wEnd:s.wEnd,up:pg.up,down:pg.down,same:pg.same};
     try{
       const r=await api('/api/finish-cycle',{cycle_id:cid(),summary});
       if(r&&r.ok){toast('Cycle archived · new cycle started');await init();showTab('today');}
