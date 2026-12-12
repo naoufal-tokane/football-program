@@ -59,6 +59,7 @@ body{max-width:520px;margin:0 auto;padding-bottom:120px;min-height:100vh}
 .progstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}.ps{background:#0e141b;border:1px solid var(--border);border-radius:12px;padding:10px;text-align:center}.ps b{display:block;font-size:20px;font-weight:800}.ps span{font-size:11px;color:var(--muted)}.ps.up b{color:#22c55e}.ps.down b{color:#ef4444}.proghead{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:10px 0 2px}.sline .down{color:#ef4444;font-weight:700}
 .rec .flag{font-weight:700;margin-right:6px;white-space:nowrap}.rec .flag.up{color:#22c55e}.rec .flag.down{color:#ef4444}
 .task.done .rec{text-decoration:none}
+.rec .chartlink{color:var(--accent-bright);font-weight:700;margin-left:6px;white-space:nowrap}
 .prrow{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--border);font-size:13px}
 .prrow:first-child{border-top:none}
 .prrow span:last-child{color:var(--muted);text-align:right}
@@ -306,7 +307,7 @@ if(h){if(h.last!=null&&h.last!==h.best)parts.push('Last '+fmtVal(f,h.last));part
 if(!light&&v!==''&&(FIELDS[f].better>0?v>h.best:v<h.best))pr=true;}});
 const g=suggestKg(n,s,x);const sug=(g&&metricVal(n,s,x.i,'weight_kg')==='')?'<span class="sug" title="'+(g.up?'You ticked it as done last time: go up':'Not ticked as done last time: repeat this weight')+'">Try '+fmtVal('weight_kg',g.kg)+(g.up?' \u2191':' again')+'</span>':'';const ln=light?'<span class="lightnote">Light day \u00b7 not counted</span>':'';
 if(!parts.length&&!pr)return '<div class="rec">'+ln+(light?'':'First time: set your benchmark')+'</div>';
-return '<div class="rec">'+ln+sug+flags.join('')+(pr?'<b class="pr">New best!</b> ':'')+parts.join(' · ')+'</div>';}
+return '<div class="rec">'+ln+sug+flags.join('')+(pr?'<b class="pr">New best!</b> ':'')+parts.join(' · ')+(chartFieldFor(x.t)?'<span class="chartlink">Chart \u203a</span>':'')+'</div>';}
 const _mTimers={};
 function setMetric(n,s,i,f,raw,label){raw=String(raw).trim().replace(',','.');const v=raw===''?null:parseFloat(raw);if(raw!==''&&(isNaN(v)||v<0))return;let r=tpRow(n,s,i);if(!r){r={day_num:n,session:s,task_index:i,done:false};S.task_progress.push(r);}
 r[f]=(f==='reps'&&v!=null)?Math.round(v):v;
@@ -376,7 +377,10 @@ function setTask(n,s,i,dn){upsertTP(n,s,i,dn);renderToday();api('/api/task',{cyc
 function setCheck(n,i,dn){upsertCK(n,i,dn);renderChecklist();api('/api/checklist',{cycle_id:cid(),day_num:n,item_index:i,done:dn}).catch(()=>toast('Save failed'));}
 function bindTasks(){
 document.querySelectorAll('#amCard .task,#pmCard .task').forEach(el=>{
-el.onclick=(e)=>{if(e.target.closest('.metric'))return;const s=el.dataset.sess;const i=+el.dataset.i;setTask(cur,s,i,!taskDone(cur,s,i));};
+el.onclick=(e)=>{if(e.target.closest('.metric'))return;const s=el.dataset.sess;const i=+el.dataset.i;
+// tapping the name of an exercise with logged history opens its chart; the checkbox always ticks it
+if(!e.target.closest('.box')){const d=dayData(cur);const c=chartFieldFor(stripTag(parseTasks(s==='am'?d.am_tasks:d.pm_tasks)[i]||''));if(c){openExerciseChart(c.key,c.f);return;}}
+setTask(cur,s,i,!taskDone(cur,s,i));};
 });
 document.querySelectorAll('#amCard [data-metric],#pmCard [data-metric]').forEach(inp=>{
 inp.onclick=e=>e.stopPropagation();
@@ -486,6 +490,8 @@ el.innerHTML=h;}
 // ---- Exercise charts: tap a personal record to see that exercise across all cycles (light days left out).
 // One point per session (best value that day); the best session is the green dot; Cn marks where each cycle starts.
 let _openChart=null;
+function chartFieldFor(t){const fs=metricFields(t);if(!fs.length)return null;const key=metricKey(t);const f=fs.find(f=>exSeries(key,f).length);return f?{key,f}:null;}
+function openExerciseChart(key,f){_openChart=key+'|'+f;showTab('summary');const r=document.querySelector('#prList .prrow.open');if(r){r.scrollIntoView({block:'start'});window.scrollBy(0,-70);}}
 function exSeries(label,f){const by={};(S.records||[]).filter(r=>r.task_label===label&&r[f]!=null&&r[f]!==''&&!isLight(r.cycle_id,r.day_num)).forEach(r=>{const k=r.cycle_num+'|'+r.day_num;const v=+r[f];if(!(k in by)||(FIELDS[f].better>0?v>by[k].v:v<by[k].v))by[k]={c:r.cycle_num,d:r.day_num,v};});return Object.values(by).sort((a,b)=>a.c-b.c||a.d-b.d);}
 function exChartHTML(label,f){const pts=exSeries(label,f);if(pts.length<2)return '<div class="exchart"><div class="exnote">Only one session logged so far: log it again to see a trend</div></div>';
 const W=360,H=130,PL=34,PR=8,PT=10,PB=20;const ys=pts.map(p=>p.v);let mn=Math.min(...ys),mx=Math.max(...ys);const lo=mn,hi=mx;if(mn===mx){mn-=1;mx+=1;}const pad=(mx-mn)*0.1;mn-=pad;mx+=pad;
