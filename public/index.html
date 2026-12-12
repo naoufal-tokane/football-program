@@ -54,7 +54,7 @@ body{max-width:520px;margin:0 auto;padding-bottom:120px;min-height:100vh}
 .metric .mf{display:flex;align-items:center;gap:4px}
 .rec{font-size:11.5px;color:var(--muted);margin-top:3px}
 .rec .pr{color:#22c55e}
-.rec .sug{color:var(--accent-bright);font-weight:700;margin-right:6px;white-space:nowrap}.rec .lightnote{color:#d97706;font-weight:700;margin-right:6px}
+.rec .lightnote{color:#d97706;font-weight:700;margin-right:6px}
 .lightbar{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:14px}.lightbar.on{border-color:#d97706}.lightbar div{flex:1;min-width:0}.lightbar b{display:block;font-size:14px}.lightbar span{font-size:11.5px;color:var(--muted)}.lightbar button{padding:8px 16px;border-radius:10px;border:1px solid var(--border);background:#0e141b;color:var(--text);font-weight:700;cursor:pointer}.lightbar button.on{background:#d97706;border-color:#d97706;color:#fff}
 .progstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}.ps{background:#0e141b;border:1px solid var(--border);border-radius:12px;padding:10px;text-align:center}.ps b{display:block;font-size:20px;font-weight:800}.ps span{font-size:11px;color:var(--muted)}.ps.up b{color:#22c55e}.ps.down b{color:#ef4444}.proghead{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:10px 0 2px}.sline .down{color:#ef4444;font-weight:700}
 .rec .flag{font-weight:700;margin-right:6px;white-space:nowrap}.rec .flag.up{color:#22c55e}.rec .flag.down{color:#ef4444}
@@ -283,17 +283,12 @@ function fmtVal(f,v){if(v==null||v==='')return '';v=+v;return (f==='time_s'?(Mat
 function cycleNum(){return S.cycle?S.cycle.cycle_num:0;}
 // Compare with every other logged result of the same exercise (other days and other cycles).
 // ---- Light days: a day marked light (deload, ill, tired after a match...) still saves your numbers,
-// but they don't count for Last, Best, flags, records, progress or weight suggestions.
+// but they don't count for Last, Best, flags, records or progress.
 // Saved in task_progress with session 'mode', task_index 1 (done=true means light).
 function isLight(cyc,n){if(cyc===cid()){const r=S.task_progress.find(t=>t.day_num===n&&t.session==='mode'&&t.task_index===1);return !!(r&&r.done);}return (S.light||[]).some(l=>l.cycle_id===cyc&&l.day_num===n);}
 function setLight(n,on){upsertTP(n,'mode',1,on);renderToday();api('/api/task',{cycle_id:cid(),day_num:n,session:'mode',task_index:1,done:on}).then(()=>toast(on?'Light day: not counted':'Day counts again')).catch(()=>toast('Save failed'));}
 function dayHasMetrics(n){return visibleTasks(n,'am').concat(visibleTasks(n,'pm')).some(x=>metricFields(x.t).length);}
 function renderLightBar(){const el=$('lightBar');if(!el)return;if(!dayHasMetrics(cur)){el.innerHTML='';return;}const on=isLight(cid(),cur);el.innerHTML='<div class="lightbar'+(on?' on':'')+'"><div><b>Light day</b><span>'+(on?'Today\u2019s numbers don\u2019t count for Last, Best, flags or records':'Not at full strength? Turn on so today\u2019s numbers don\u2019t count')+'</span></div><button id="lightBtn" class="'+(on?'on':'')+'">'+(on?'On':'Off')+'</button></div>';$('lightBtn').onclick=()=>setLight(cur,!on);}
-function recDone(r){return r.cycle_id===cid()?taskDone(r.day_num,r.session,r.task_index):!!r.done;}
-// ---- Next weight: only for exercises logged in kg alone, based on the last counted session.
-// Ticked as done last time (all sets and reps hit) -> go up; not ticked -> repeat the same weight.
-function kgStep(w){return w<20?1:2.5;}
-function suggestKg(n,s,x){if(isLight(cid(),n))return null;const fs=metricFields(x.t);if(fs.length!==1||fs[0]!=='weight_kg')return null;const h=history(metricKey(x.t),n,'weight_kg');if(!h||h.last==null||!h.lastRow)return null;const up=recDone(h.lastRow);return {kg:up?Math.round((h.last+kgStep(h.last))*100)/100:h.last,up};}
 function history(key,n,f){const cur=cycleNum();const rows=(S.records||[]).filter(r=>r.task_label===key&&r[f]!=null&&!(r.cycle_id===cid()&&r.day_num===n)&&!isLight(r.cycle_id,r.day_num));
 if(!rows.length)return null;const better=FIELDS[f].better;
 let best=rows[0];rows.forEach(r=>{if(better>0?+r[f]>+best[f]:+r[f]<+best[f])best=r;});
@@ -305,9 +300,9 @@ if(f==='distance_km'&&v!==''){const p=fmtPace(runMinutes(x.t),v);if(p)parts.push
 if(!light&&h&&h.last!=null&&v!==''){const ch=Math.round((v-h.last)*100)/100;if(ch!==0){const up=FIELDS[f].better*ch>0;flags.push('<span class="flag '+(up?'up':'down')+'" title="'+(up?'Progress':'Less')+' vs last time">\u2691 '+(ch>0?'+':'\u2212')+fmtVal(f,Math.abs(ch))+'</span>');}}
 if(h){if(h.last!=null&&h.last!==h.best)parts.push('Last '+fmtVal(f,h.last));parts.push('Best '+fmtVal(f,h.best));
 if(!light&&v!==''&&(FIELDS[f].better>0?v>h.best:v<h.best))pr=true;}});
-const g=suggestKg(n,s,x);const sug=(g&&metricVal(n,s,x.i,'weight_kg')==='')?'<span class="sug" title="'+(g.up?'You ticked it as done last time: go up':'Not ticked as done last time: repeat this weight')+'">Try '+fmtVal('weight_kg',g.kg)+(g.up?' \u2191':' again')+'</span>':'';const ln=light?'<span class="lightnote">Light day \u00b7 not counted</span>':'';
+const ln=light?'<span class="lightnote">Light day \u00b7 not counted</span>':'';
 if(!parts.length&&!pr)return '<div class="rec">'+ln+(light?'':'First time: set your benchmark')+'</div>';
-return '<div class="rec">'+ln+sug+flags.join('')+(pr?'<b class="pr">New best!</b> ':'')+parts.join(' · ')+'</div>';}
+return '<div class="rec">'+ln+flags.join('')+(pr?'<b class="pr">New best!</b> ':'')+parts.join(' · ')+'</div>';}
 const _mTimers={};
 function setMetric(n,s,i,f,raw,label){raw=String(raw).trim().replace(',','.');const v=raw===''?null:parseFloat(raw);if(raw!==''&&(isNaN(v)||v<0))return;let r=tpRow(n,s,i);if(!r){r={day_num:n,session:s,task_index:i,done:false};S.task_progress.push(r);}
 r[f]=(f==='reps'&&v!=null)?Math.round(v):v;
@@ -315,7 +310,7 @@ const key=metricKey(label);
 // keep the in-memory records in sync so Last/Best and "New best!" update immediately
 S.records=S.records||[];let rec=S.records.find(q=>q.cycle_id===cid()&&q.day_num===n&&q.session===s&&q.task_index===i);if(!rec){rec={cycle_id:cid(),cycle_num:cycleNum(),day_num:n,session:s,task_index:i};S.records.push(rec);}rec.task_label=key;rec[f]=r[f];
 const k=n+s+i+f;clearTimeout(_mTimers[k]);_mTimers[k]=setTimeout(()=>{const b={cycle_id:cid(),day_num:n,session:s,task_index:i,task_label:key};b[f]=r[f];api('/api/task',b).then(x=>{if(x&&x.ok)toast('Saved');else toast('Save failed');}).catch(()=>toast('Save failed'));},700);}
-function metricHTML(n,s,x){const fs=metricFields(x.t);if(!fs.length)return '';const g=suggestKg(n,s,x);let h='<div class="metric">';fs.forEach(f=>{const F=FIELDS[f];h+='<label class="mf"><input type="text" inputmode="'+(f==='reps'?'numeric':'decimal')+'" autocomplete="off" data-metric="'+f+'" data-sess="'+s+'" data-i="'+x.i+'" value="'+esc(String(metricVal(n,s,x.i,f)))+'" placeholder="'+(f==='weight_kg'&&g?g.kg:F.ph)+'" aria-label="'+F.lbl+'"><span>'+F.u+'</span></label>';});return h+'</div>';}
+function metricHTML(n,s,x){const fs=metricFields(x.t);if(!fs.length)return '';let h='<div class="metric">';fs.forEach(f=>{const F=FIELDS[f];h+='<label class="mf"><input type="text" inputmode="'+(f==='reps'?'numeric':'decimal')+'" autocomplete="off" data-metric="'+f+'" data-sess="'+s+'" data-i="'+x.i+'" value="'+esc(String(metricVal(n,s,x.i,f)))+'" placeholder="'+F.ph+'" aria-label="'+F.lbl+'"><span>'+F.u+'</span></label>';});return h+'</div>';}
 function taskRow(n,sess,x,extraCls,pill){const dn=taskDone(n,sess,x.i);return '<div class="task'+(dn?' done':'')+(extraCls?' '+extraCls:'')+'" data-sess="'+sess+'" data-i="'+x.i+'"><div class="box">'+(dn?'✓':'')+'</div><div class="label">'+esc(x.t)+recHTML(n,sess,x)+'</div>'+(pill?'<span class="dur">'+pill+'</span>':'')+metricHTML(n,sess,x)+'</div>';}
 
 // ---- Circuits: a session with a "Repeat circuit xN" line becomes a timed circuit.
