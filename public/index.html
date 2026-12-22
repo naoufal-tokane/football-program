@@ -310,6 +310,7 @@ function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').repl
 // ---- Strength logging: exercises written as sets x reps (e.g. "Bench press 4x6-8") get a max-weight box;
 // pull-ups / dips / push-ups written in sets get a best-reps box. Saved in task_progress.weight_kg / reps.
 function metricKind(t){const s=String(t);
+if(/^ab[\s-]*wheel\b/i.test(s))return 'reps'; // bodyweight: log the best set, not kg
 if(/^(assisted\s+)?(pull-?ups?|chin-?ups?|dips?|push-?ups?)\b/i.test(s)&&/\bsets?\b/i.test(s))return 'reps';
 if(/\b\d+\s*x\s*\d+/i.test(s)&&!/\b\d+\s*x\s*\d+\s*(s\b|sec|min)/i.test(s)&&!/\b(jump|bound|hop|shuttle|sprint|run|drill|plank|hold|hanging)/i.test(s))return 'kg';
 return null;}
@@ -566,10 +567,12 @@ let cl='';let prevC=null;pts.forEach((p,i)=>{if(p.c!==prevC){const x=sx(i).toFix
 let dots='';pts.forEach((p,i)=>{const b=p.v===bestV;dots+='<circle cx="'+sx(i).toFixed(1)+'" cy="'+sy(p.v).toFixed(1)+'" r="'+(b?4:2.8)+'" class="'+(b?'exbest':'exdot')+'"><title>Cycle '+p.c+', day '+p.d+': '+fmtVal(f,p.v)+'</title></circle>';});
 const first=pts[0].v,last=pts[pts.length-1].v,ch=Math.round((last-first)*100)/100,good=FIELDS[f].better*ch>0;
 return '<div class="exchart"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(label)+' over time">'+g+cl+'<path d="'+path+'" class="exline"/>'+dots+'</svg><div class="exnote">'+pts.length+' sessions · first '+fmtVal(f,first)+' → latest '+fmtVal(f,last)+(ch?' <b class="'+(good?'up':'down')+'">('+(ch>0?'+':'−')+fmtVal(f,Math.abs(ch))+')</b>':'')+'</div></div>';}
-function renderRecords(){const el=$('prList');if(!el)return;const by={};(S.records||[]).filter(r=>!isLight(r.cycle_id,r.day_num)).forEach(r=>{['weight_kg','reps','distance_km','time_s'].forEach(f=>{if(r[f]==null)return;const k=r.task_label+'|'+f;const b=by[k];if(!b||(FIELDS[f].better>0?+r[f]>+b.v:+r[f]<+b.v))by[k]={label:r.task_label,f,v:+r[f],c:r.cycle_num,d:r.day_num};});});
+function renderRecords(){const el=$('prList');if(!el)return;const by={};(S.records||[]).filter(r=>!isLight(r.cycle_id,r.day_num)).forEach(r=>{['weight_kg','reps','distance_km','time_s'].forEach(f=>{if(r[f]==null||!(+r[f]>0))return;const k=r.task_label+'|'+f;const b=by[k];if(!b||(FIELDS[f].better>0?+r[f]>+b.v:+r[f]<+b.v))by[k]={label:r.task_label,f,v:+r[f],c:r.cycle_num,d:r.day_num};});});
 const list=Object.values(by).sort((a,b)=>a.label.localeCompare(b.label));
+// An exercise logged in more than one unit (sled: kg and seconds) gets a row per unit, so name the unit.
+const rowsPer={};list.forEach(p=>{rowsPer[p.label]=(rowsPer[p.label]||0)+1;});
 if(!list.length){el.innerHTML='<div class="sline"><span style="color:var(--muted)">Log weights, reps, km or times on your exercises to see your records here</span><span></span></div>';return;}
-el.innerHTML=list.map((p,i)=>{const op=_openChart===p.label+'|'+p.f;return '<div class="prrow'+(op?' open':'')+'" data-pr="'+i+'"><span>'+esc(p.label.charAt(0).toUpperCase()+p.label.slice(1))+'</span><span><b>'+fmtVal(p.f,p.v)+'</b> · cycle '+p.c+', day '+p.d+'<span class="chev">\u203a</span></span></div>'+(op?exChartHTML(p.label,p.f):'');}).join('');
+el.innerHTML=list.map((p,i)=>{const op=_openChart===p.label+'|'+p.f;return '<div class="prrow'+(op?' open':'')+'" data-pr="'+i+'"><span>'+esc(p.label.charAt(0).toUpperCase()+p.label.slice(1)+(rowsPer[p.label]>1?' \u00b7 '+FIELD_NAMES[p.f].toLowerCase():''))+'</span><span><b>'+fmtVal(p.f,p.v)+'</b> · cycle '+p.c+', day '+p.d+'<span class="chev">\u203a</span></span></div>'+(op?exChartHTML(p.label,p.f):'');}).join('');
 el.querySelectorAll('[data-pr]').forEach(r=>{r.onclick=()=>{const p=list[+r.dataset.pr];const k=p.label+'|'+p.f;_openChart=_openChart===k?null:k;renderRecords();};});}
 function showTab(t){
 ['today','plan','summary'].forEach(x=>$(x).classList.toggle('active',t===x));
