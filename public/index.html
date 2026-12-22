@@ -78,6 +78,9 @@ body{max-width:520px;margin:0 auto;padding-bottom:120px;min-height:100vh}
 .ct-main{width:100%;min-height:76px;margin-top:14px;border-radius:16px;font-size:22px;font-weight:800;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--text);touch-action:manipulation}
 .ct-main.go{background:var(--accent);border-color:var(--accent);color:var(--ink)}
 .ct-main:disabled,.ct-btns button:disabled{opacity:.4;cursor:default}
+.ct-times{margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:13px;color:var(--muted)}
+.ct-times div{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+.ct-times b{color:var(--text)}.ct-times b.pr{color:var(--accent)}
 .ct-btns{display:flex;gap:8px;margin-top:12px}
 .ct-btns button{flex:1;padding:12px;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--text)}
 .ct-btns button.go{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -338,7 +341,8 @@ function runMinutes(t){const m=String(t).match(/(\d+)\s*min\b/i);return m?+m[1]:
 function fmtPace(min,km){if(!min||!km)return '';const p=min/km;const mm=Math.floor(p),ss=Math.round((p-mm)*60);return (ss===60?(mm+1)+':00':mm+':'+String(ss).padStart(2,'0'))+'/km';}
 function tpRow(n,s,i){return S.task_progress.find(t=>t.day_num===n&&t.session===s&&t.task_index===i);}
 function metricVal(n,s,i,f){const r=tpRow(n,s,i);if(!r||r[f]==null)return '';return +r[f];}
-function fmtVal(f,v){if(v==null||v==='')return '';v=+v;return (f==='time_s'?(Math.round(v*100)/100)+' s':f==='distance_km'?(Math.round(v*100)/100)+' km':v+' '+FIELDS[f].u);}
+function fmtVal(f,v){if(v==null||v==='')return '';v=+v;if(f==='time_s'&&v>=60)return fmtMin(v);return (f==='time_s'?(Math.round(v*100)/100)+' s':f==='distance_km'?(Math.round(v*100)/100)+' km':v+' '+FIELDS[f].u);}
+function fmtMin(v){v=Math.round(v);return Math.floor(v/60)+':'+String(v%60).padStart(2,'0');}
 function cycleNum(){return S.cycle?S.cycle.cycle_num:0;}
 // Compare with every other logged result of the same exercise (other days and other cycles).
 // ---- Light days: a day marked light (deload, ill, tired after a match...) still saves your numbers,
@@ -378,14 +382,14 @@ const HOP_STICK_SECS=30;
 function stationSecs(t){const s=String(t);let m=s.match(/(\d+)\s*s(?:ec)?\b(\s*\/\s*side)?/i);if(m)return (+m[1])*(m[2]?2:1);m=s.match(/(\d+)\s*min\b/i);if(m&&!/rest/i.test(s))return (+m[1])*60;if(/\bhop and stick\b/i.test(s))return HOP_STICK_SECS;return null;}
 function circuitInfo(list){const ri=list.findIndex(x=>/repeat\s+circuit\s*x\s*\d+/i.test(x.t));if(ri<0)return null;const rt=list[ri].t;const rounds=+rt.match(/x\s*(\d+)/i)[1];let rest=60;let m=rt.match(/(\d+)\s*min/i);if(m)rest=+m[1]*60;else{m=rt.match(/(\d+)\s*s(?:ec)?\b/i);if(m)rest=+m[1];}
 const pre=list.slice(0,ri);const isSetup=x=>/^(warm-?up|mobility|stretch|cool-?down)/i.test(x.t);
-const stations=pre.filter(x=>!isSetup(x)).map(x=>({i:x.i,t:x.t,secs:stationSecs(x.t)}));
+const stations=pre.filter(x=>!isSetup(x)).map(x=>({i:x.i,t:x.t,secs:stationSecs(x.t)})).sort((a,b)=>(a.secs?1:0)-(b.secs?1:0)); // fixed-time exercises go last
 return {rounds,rest,stations,before:pre.filter(isSetup),repeat:list[ri],after:list.slice(ri+1)};}
 // Flow: ready -> (Start) -> 3-2-1 count -> work -> (Done, or time runs out) -> paused -> (Continue) -> next station.
 // After the last station of a round the rest starts by itself, then waits in "ready" for the next round.
 let CT=null;
 const CT_COUNT=3;
 function ctKey(n,s){return cid()+':'+n+':'+s;}
-function ctFresh(n,s,info){return {key:ctKey(n,s),n,s,info,round:1,idx:0,phase:'ready',running:false,remaining:null,elapsed:0,endAt:0,startAt:0,timer:null,result:null,undo:null,tapAt:0};}
+function ctFresh(n,s,info){return {key:ctKey(n,s),n,s,info,round:1,idx:0,phase:'ready',running:false,remaining:null,elapsed:0,endAt:0,startAt:0,timer:null,result:null,undo:null,tapAt:0,t0:null,roundAt:null,roundT:null,skipped:false,roundSkipped:false,total:null,best:null};}
 // true from the first Start until the circuit is finished or reset, also while paused between stations
 function ctActive(){return !!CT&&CT.phase!=='done'&&!(CT.phase==='ready'&&CT.round===1&&CT.idx===0);}
 function fmt(sec){sec=Math.max(0,Math.ceil(sec));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}
@@ -397,9 +401,11 @@ function ctStation(){return CT.info.stations[CT.idx];}
 function ctTimed(st){return !!st&&!st.secs&&metricFields(st.t).includes('time_s');}
 function ctRun(){CT.running=true;clearInterval(CT.timer);CT.timer=setInterval(ctTick,50);wake(true);}
 function ctStop(){CT.running=false;clearInterval(CT.timer);}
-function ctReady(){ctStop();CT.phase='ready';CT.result=null;CT.undo=null;CT.elapsed=0;CT.remaining=null;}
+function ctReady(){ctStop();if(CT.idx===0){CT.roundAt=null;if(CT.round===1)CT.t0=null;}CT.phase='ready';CT.result=null;CT.undo=null;CT.elapsed=0;CT.remaining=null;}
 function ctCount(){CT.phase='count';CT.result=null;CT.undo=null;CT.remaining=CT_COUNT;CT.endAt=Date.now()+CT_COUNT*1000;CT._lastBeep=CT_COUNT;beep(660,.08);ctRun();}
-function ctWork(at){const st=ctStation();CT.phase='work';CT.startAt=at;CT.elapsed=0;CT._lastBeep=null;CT.remaining=st.secs||null;CT.endAt=at+(st.secs||0)*1000;beep(988,.3);}
+// 3-2-1 only at the start of a round and before fixed-time exercises; otherwise the clock starts on the tap.
+function ctGo(){if(ctStation().secs||CT.idx===0||CT.roundAt==null)ctCount();else{CT.result=null;CT.undo=null;ctWork(Date.now());ctRun();}}
+function ctWork(at){const st=ctStation();if(CT.t0==null)CT.t0=at;if(CT.roundAt==null)CT.roundAt=at;CT.phase='work';CT.startAt=at;CT.elapsed=0;CT._lastBeep=null;CT.remaining=st.secs||null;CT.endAt=at+(st.secs||0)*1000;beep(988,.3);}
 // Writes a time through the exercise's own box when it is on screen, so Last/Best and flags refresh too.
 function ctSaveTime(st,v){const raw=v===''||v==null?'':String(v);const inp=CT.n===cur?document.querySelector('#'+CT.s+'Card [data-metric="time_s"][data-i="'+st.i+'"]'):null;if(inp){inp.value=raw;inp.oninput();}else setMetric(CT.n,CT.s,st.i,'time_s',raw,st.t);}
 function ctNextStep(){CT.idx++;CT.phase='ready';CT.result=null;CT.undo=null;CT.elapsed=0;CT.remaining=null;}
@@ -407,12 +413,23 @@ function ctNextStep(){CT.idx++;CT.phase='ready';CT.result=null;CT.undo=null;CT.e
 function ctFinish(){const st=ctStation();ctStop();CT.result=null;CT.undo=null;
 if(ctTimed(st)){const v=Math.round((Date.now()-CT.startAt)/100)/10;if(v<1)CT.result={v,short:true};else{const prev=metricVal(CT.n,CT.s,st.i,'time_s');const better=prev===''||!(prev>0)||v<prev;CT.result={v,best:better?v:prev,better};if(better){CT.undo={st,prev};ctSaveTime(st,v);}}}
 ctAfter();}
+// ---- Circuit times: full session (first start to last exercise, rests and pauses included) and fastest round.
+// Saved in task_progress with session 'mode' (task_index 10/11 morning, 20/21 evening) so they get Last, Best,
+// records and charts like any exercise. The fastest of the day is kept; with a skipped exercise nothing is saved.
+function ctTimeRef(n,s,info,kind){const t=dayData(n).title||'Circuit';return {i:(s==='am'?10:20)+(kind==='total'?0:1),label:t+(kind==='total'?' \u00b7 full session x'+info.rounds:' \u00b7 best round')};}
+function isCircuitKey(k){return / \u00b7 (full session x\d+|best round)$/.test(k);}
+function ctSaveBest(kind,sec){const ref=ctTimeRef(CT.n,CT.s,CT.info,kind);const v=Math.round(sec);if(!(v>0))return;const prev=metricVal(CT.n,'mode',ref.i,'time_s');if(prev===''||v<prev)setMetric(CT.n,'mode',ref.i,'time_s',String(v),ref.label);}
+function ctCloseRound(){if(CT.roundT!=null&&!CT.roundSkipped){CT.best=CT.best==null?CT.roundT:Math.min(CT.best,CT.roundT);ctSaveBest('round',CT.roundT);}CT.roundT=null;}
+function ctTimesHTML(n,s,info){return ['total','round'].map(k=>{const ref=ctTimeRef(n,s,info,k);const v=metricVal(n,'mode',ref.i,'time_s');const h=history(metricKey(ref.label),n,'time_s');const p=[];if(v!=='')p.push('today <b>'+fmtMin(v)+'</b>');if(h){if(h.last!=null&&h.last!==h.best)p.push('last '+fmtMin(h.last));p.push('best '+fmtMin(h.best));}
+return '<div><span>'+(k==='total'?'Full session':'Best round')+'</span><span>'+(p.length?p.join(' \u00b7 '):'\u2014')+(v!==''&&h&&v<h.best&&!isLight(cid(),n)?' <b class="pr">New best!</b>':'')+'</span></div>';}).join('');}
 function ctAfter(){const last=CT.idx>=CT.info.stations.length-1;
 if(!last){CT.phase='paused';beep(880);return;}
+CT.roundT=CT.roundAt!=null?(Date.now()-CT.roundAt)/1000:null;
 if(CT.round<CT.info.rounds){CT.phase='rest';CT.remaining=CT.info.rest;CT.endAt=Date.now()+CT.remaining*1000;CT._lastBeep=null;beep(523,.35);ctRun();return;}
 CT.phase='done';ctStop();wake(false);beep(1047,.5);
+ctCloseRound();CT.total=CT.t0!=null?(Date.now()-CT.t0)/1000:null;if(CT.total!=null&&!CT.skipped)ctSaveBest('total',CT.total);
 const n=CT.n,s=CT.s;CT.info.stations.concat([CT.info.repeat]).forEach(x=>{if(!taskDone(n,s,x.i)){upsertTP(n,s,x.i,true);api('/api/task',{cycle_id:cid(),day_num:n,session:s,task_index:x.i,done:true});}});toast('Circuit complete');renderToday();}
-function ctEndRest(){ctStop();CT.round++;CT.idx=0;ctReady();beep(988,.5);}
+function ctEndRest(){ctStop();ctCloseRound();CT.roundSkipped=false;CT.round++;CT.idx=0;ctReady();beep(988,.5);}
 function ctTick(){if(!CT||!CT.running)return;
 if(CT.remaining!=null){const left=(CT.endAt-Date.now())/1000;
 if(left<=0){if(CT.phase==='count')ctWork(CT.endAt);else if(CT.phase==='rest')ctEndRest();else ctFinish();}
@@ -421,35 +438,37 @@ else CT.elapsed=(Date.now()-CT.startAt)/1000;
 ctPaint();}
 // The big button: Start / Cancel / Done / Continue / Skip rest, depending on the phase.
 function ctMain(){if(!CT||CT.phase==='done')return;const now=Date.now();if(now-CT.tapAt<400)return;CT.tapAt=now;
-if(CT.phase==='ready')ctCount();
+if(CT.phase==='ready')ctGo();
 else if(CT.phase==='count')ctReady();
 else if(CT.phase==='work')ctFinish();
-else if(CT.phase==='paused'){ctNextStep();ctCount();}
+else if(CT.phase==='paused'){ctNextStep();ctGo();}
 else if(CT.phase==='rest')ctEndRest();
 ctPaint();}
 // Repeats the current station; if its time had just been saved, the earlier value comes back.
-function ctRedo(){if(!CT||!['work','paused','rest'].includes(CT.phase))return;if(CT.undo)ctSaveTime(CT.undo.st,CT.undo.prev);ctReady();ctCount();ctPaint();}
+function ctRedo(){if(!CT||!['work','paused','rest'].includes(CT.phase))return;if(CT.undo)ctSaveTime(CT.undo.st,CT.undo.prev);ctReady();ctGo();ctPaint();}
 // Leaves out one station: the current one, or the next one when paused.
-function ctSkip(){if(!CT||!['ready','count','work','paused'].includes(CT.phase))return;ctStop();if(CT.phase==='paused')CT.idx++;
+function ctSkip(){if(!CT||!['ready','count','work','paused'].includes(CT.phase))return;ctStop();CT.skipped=CT.roundSkipped=true;if(CT.phase==='paused')CT.idx++;
 if(CT.idx<CT.info.stations.length-1)ctNextStep();else{CT.result=null;CT.undo=null;ctAfter();}
 ctPaint();}
 function ctReset(){if(!CT)return;if(ctActive()&&!confirm('Restart the circuit from round 1? Saved times are kept.'))return;clearInterval(CT.timer);wake(false);CT=ctFresh(CT.n,CT.s,CT.info);ctPaint();}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ctActive())wake(true);});
+setInterval(()=>{if(ctActive()&&!CT.running)ctPaint();},1000); // keeps the total time moving while paused
 function ctPaint(){if(!CT||CT.n!==cur)return;const el=$('ct-'+CT.s);if(!el)return;const info=CT.info,sts=info.stations,st=ctStation(),p=CT.phase;
 const q=c=>el.querySelector(c),set=(c,t)=>{const x=q(c);if(x.textContent!==t)x.textContent=t;};
 const pos='Exercise '+(CT.idx+1)+' of '+sts.length,nxt=sts[CT.idx+1];
 const after=nxt?'Next: '+ctName(nxt.t):(CT.round<info.rounds?'Next: rest':'Last exercise');
 const res=CT.result?(CT.result.short?'Under 1 s: not saved':CT.result.better?'Saved \u2713':'Best today '+CT.result.best.toFixed(1)+' s'):'';
-set('.ct-round','Round '+Math.min(CT.round,info.rounds)+' of '+info.rounds);
+set('.ct-round','Round '+Math.min(CT.round,info.rounds)+' of '+info.rounds+(CT.t0!=null&&p!=='done'?' \u00b7 '+fmtMin((Date.now()-CT.t0)/1000):''));
+const th=ctTimesHTML(CT.n,CT.s,info);if(CT._th!==th||!q('.ct-times').innerHTML){q('.ct-times').innerHTML=th;CT._th=th;}
 q('.ct-phase').className='ct-phase'+(p==='rest'||p==='count'?' rest':p==='done'?' done':'');
 let ph,tm,nm=ctName(st.t),nx=after,btn;
 if(p==='ready'){ph=pos;tm=st.secs?fmt(st.secs):ctTimed(st)?'0.0':'0:00';btn=ctActive()?'Continue':'Start';
-nx=metricFields(st.t).includes('weight_kg')&&metricVal(CT.n,CT.s,st.i,'weight_kg')===''?'Enter the weight below first':ctTimed(st)?'Clock starts after 3-2-1':'Tap when you are in position';}
+nx=metricFields(st.t).includes('weight_kg')&&metricVal(CT.n,CT.s,st.i,'weight_kg')===''?'Enter the weight below first':ctTimed(st)?(CT.idx===0||CT.roundAt==null?'Clock starts after 3-2-1':'Clock starts when you tap'):'Tap when you are in position';}
 else if(p==='count'){ph='Get ready';tm=String(Math.max(1,Math.ceil(CT.remaining)));btn='Cancel';}
 else if(p==='work'){ph=pos;tm=st.secs?fmt(CT.remaining):ctTimed(st)?CT.elapsed.toFixed(1):fmt(Math.floor(CT.elapsed));btn='Done';}
 else if(p==='paused'){ph=res||pos+' done';tm=CT.result?CT.result.v.toFixed(1)+' s':'\u2713';btn='Continue';}
 else if(p==='rest'){ph='Rest';tm=fmt(CT.remaining);nm=CT.result?'Last: '+CT.result.v.toFixed(1)+' s \u00b7 '+res:'Rest before round '+(CT.round+1);nx='Next: '+ctName(sts[0].t);btn='Skip rest';}
-else{ph='Done';tm='\u2713';nm='Circuit complete';nx=info.rounds+' rounds finished';btn='Finished';}
+else{ph='Circuit complete';tm=CT.total!=null?fmtMin(CT.total):'\u2713';nm=CT.best!=null?'Fastest round '+fmtMin(CT.best):info.rounds+' rounds finished';nx=CT.skipped?'Exercise skipped: full session time not saved':'Full session time';btn='Finished';}
 set('.ct-phase',ph);set('.ct-time',tm);set('.ct-name',nm);set('.ct-next',nx);
 const b=q('[data-ct=main]');set('[data-ct=main]',btn);b.classList.toggle('go',['ready','work','paused'].includes(p));b.disabled=p==='done';
 q('[data-ct=redo]').disabled=!['work','paused','rest'].includes(p);q('[data-ct=skip]').disabled=!['ready','count','work','paused'].includes(p);
@@ -464,7 +483,7 @@ const info=circuitInfo(tasks);
 if(!info){tasks.forEach(x=>{h+=taskRow(n,sess,x);});h+='</div>';return h;}
 if(!CT||CT.key!==ctKey(n,sess)){if(ctActive()){/* keep the circuit in progress of another day alive */}else CT=ctFresh(n,sess,info);}
 info.before.forEach(x=>{h+=taskRow(n,sess,x);});
-h+='<div class="circuit" id="ct-'+sess+'"><div class="ct-top"><span class="ct-phase">Ready</span><span class="ct-round"></span></div><div class="ct-time">0:00</div><div class="ct-name"></div><div class="ct-next"></div><button data-ct="main" class="ct-main go">Start</button><div class="ct-btns"><button data-ct="redo" disabled>Redo</button><button data-ct="skip">Skip</button><button data-ct="reset">Reset</button></div></div>';
+h+='<div class="circuit" id="ct-'+sess+'"><div class="ct-top"><span class="ct-phase">Ready</span><span class="ct-round"></span></div><div class="ct-time">0:00</div><div class="ct-name"></div><div class="ct-next"></div><button data-ct="main" class="ct-main go">Start</button><div class="ct-btns"><button data-ct="redo" disabled>Redo</button><button data-ct="skip">Skip</button><button data-ct="reset">Reset</button></div><div class="ct-times"></div></div>';
 info.stations.forEach(st=>{h+=taskRow(n,sess,{i:st.i,t:st.t},'station',st.secs?fmt(st.secs):(metricFields(st.t).length?'':'reps'));});
 h+=taskRow(n,sess,info.repeat,'',info.rounds+' rounds · '+fmt(info.rest)+' rest');
 info.after.forEach(x=>{h+=taskRow(n,sess,x);});
@@ -611,13 +630,13 @@ const W=360,H=130,PL=34,PR=8,PT=10,PB=20;const ys=pts.map(p=>p.v);let mn=Math.mi
 const sx=i=>PL+i*(W-PL-PR)/(pts.length-1),sy=v=>PT+(mx-v)/(mx-mn)*(H-PT-PB);
 const bestV=FIELDS[f].better>0?hi:lo;
 let path='';pts.forEach((p,i)=>{path+=(i?'L':'M')+sx(i).toFixed(1)+' '+sy(p.v).toFixed(1);});
-let g='';(hi===lo?[hi]:[hi,lo]).forEach(v=>{const y=sy(v);g+='<line x1="'+PL+'" x2="'+(W-PR)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" class="exgrid"/><text x="'+(PL-4)+'" y="'+(y+3).toFixed(1)+'" class="exax" text-anchor="end">'+(Math.round(v*100)/100)+'</text>';});
+let g='';(hi===lo?[hi]:[hi,lo]).forEach(v=>{const y=sy(v);g+='<line x1="'+PL+'" x2="'+(W-PR)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'" class="exgrid"/><text x="'+(PL-4)+'" y="'+(y+3).toFixed(1)+'" class="exax" text-anchor="end">'+(f==='time_s'&&v>=60?fmtMin(v):Math.round(v*100)/100)+'</text>';});
 let cl='';let prevC=null;pts.forEach((p,i)=>{if(p.c!==prevC){const x=sx(i).toFixed(1);cl+='<text x="'+x+'" y="'+(H-5)+'" class="exax" text-anchor="'+(i===0?'start':i===pts.length-1?'end':'middle')+'">C'+p.c+'</text>';if(prevC!==null)cl+='<line x1="'+x+'" x2="'+x+'" y1="'+PT+'" y2="'+(H-PB)+'" class="exsep"/>';prevC=p.c;}});
 let dots='';pts.forEach((p,i)=>{const b=p.v===bestV;dots+='<circle cx="'+sx(i).toFixed(1)+'" cy="'+sy(p.v).toFixed(1)+'" r="'+(b?4:2.8)+'" class="'+(b?'exbest':'exdot')+'"><title>Cycle '+p.c+', day '+p.d+': '+fmtVal(f,p.v)+'</title></circle>';});
 const first=pts[0].v,last=pts[pts.length-1].v,ch=Math.round((last-first)*100)/100,good=FIELDS[f].better*ch>0;
 return '<div class="exchart"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(label)+' over time">'+g+cl+'<path d="'+path+'" class="exline"/>'+dots+'</svg><div class="exnote">'+pts.length+' sessions · first '+fmtVal(f,first)+' → latest '+fmtVal(f,last)+(ch?' <b class="'+(good?'up':'down')+'">('+(ch>0?'+':'−')+fmtVal(f,Math.abs(ch))+')</b>':'')+'</div></div>';}
 function renderRecords(){const el=$('prList');if(!el)return;const by={};(S.records||[]).filter(r=>!isLight(r.cycle_id,r.day_num)).forEach(r=>{['weight_kg','reps','distance_km','time_s'].forEach(f=>{if(r[f]==null||!(+r[f]>0))return;const k=r.task_label+'|'+f;const b=by[k];if(!b||(FIELDS[f].better>0?+r[f]>+b.v:+r[f]<+b.v))by[k]={label:r.task_label,f,v:+r[f],c:r.cycle_num,d:r.day_num};});});
-const list=Object.values(by).sort((a,b)=>a.label.localeCompare(b.label));
+const list=Object.values(by).sort((a,b)=>(isCircuitKey(b.label)?1:0)-(isCircuitKey(a.label)?1:0)||a.label.localeCompare(b.label)); // circuit times first
 // An exercise logged in more than one unit (sled: kg and seconds) gets a row per unit, so name the unit.
 const rowsPer={};list.forEach(p=>{rowsPer[p.label]=(rowsPer[p.label]||0)+1;});
 if(!list.length){el.innerHTML='<div class="sline"><span style="color:var(--muted)">Log weights, reps, km or times on your exercises to see your records here</span><span></span></div>';return;}
