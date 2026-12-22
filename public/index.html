@@ -373,7 +373,9 @@ function metricHTML(n,s,x){const fs=metricFields(x.t);if(!fs.length)return '';le
 function taskRow(n,sess,x,extraCls,pill){const dn=taskDone(n,sess,x.i);return '<div class="task'+(dn?' done':'')+(extraCls?' '+extraCls:'')+'" data-sess="'+sess+'" data-i="'+x.i+'"><div class="box">'+(dn?'✓':'')+'</div><div class="label">'+esc(x.t)+recHTML(n,sess,x)+'</div>'+(pill?'<span class="dur">'+pill+'</span>':'')+metricHTML(n,sess,x)+'</div>';}
 
 // ---- Circuits: a session with a "Repeat circuit xN" line becomes a timed circuit.
-function stationSecs(t){const s=String(t);let m=s.match(/(\d+)\s*s(?:ec)?\b(\s*\/\s*side)?/i);if(m)return (+m[1])*(m[2]?2:1);m=s.match(/(\d+)\s*min\b/i);if(m&&!/rest/i.test(s))return (+m[1])*60;return null;}
+// Hop and stick (5/side) has no time in its text: about 3 s per landing. A time written in the text wins.
+const HOP_STICK_SECS=30;
+function stationSecs(t){const s=String(t);let m=s.match(/(\d+)\s*s(?:ec)?\b(\s*\/\s*side)?/i);if(m)return (+m[1])*(m[2]?2:1);m=s.match(/(\d+)\s*min\b/i);if(m&&!/rest/i.test(s))return (+m[1])*60;if(/\bhop and stick\b/i.test(s))return HOP_STICK_SECS;return null;}
 function circuitInfo(list){const ri=list.findIndex(x=>/repeat\s+circuit\s*x\s*\d+/i.test(x.t));if(ri<0)return null;const rt=list[ri].t;const rounds=+rt.match(/x\s*(\d+)/i)[1];let rest=60;let m=rt.match(/(\d+)\s*min/i);if(m)rest=+m[1]*60;else{m=rt.match(/(\d+)\s*s(?:ec)?\b/i);if(m)rest=+m[1];}
 const pre=list.slice(0,ri);const isSetup=x=>/^(warm-?up|mobility|stretch|cool-?down)/i.test(x.t);
 const stations=pre.filter(x=>!isSetup(x)).map(x=>({i:x.i,t:x.t,secs:stationSecs(x.t)}));
