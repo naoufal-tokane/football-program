@@ -223,8 +223,8 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,A
 <section id="summary" class="screen">
 <div class="wrap">
 <div class="statgrid">
-<div class="stat"><div class="v" id="sPct">0%</div><div class="k">Overall completion</div></div>
-<div class="stat"><div class="v" id="sTasks">0/0</div><div class="k">Tasks done</div></div>
+<div class="stat"><div class="v" id="sPct">—</div><div class="k">Completion so far</div></div>
+<div class="stat"><div class="v" id="sTasks">0/0</div><div class="k">Tasks done (full cycle)</div></div>
 <div class="stat"><div class="v" id="sBest">—</div><div class="k">Best day</div></div>
 <div class="stat"><div class="v" id="sWorst">—</div><div class="k">Worst day</div></div>
 </div>
@@ -296,12 +296,15 @@ function dayData(n){return S.days.find(d=>d.day_num===n)||{day_num:n,title:'',am
 function taskDone(n,s,i){const r=S.task_progress.find(t=>t.day_num===n&&t.session===s&&t.task_index===i);return r?r.done:false;}
 function checkDone(n,i){const r=S.checklist.find(c=>c.day_num===n&&c.item_index===i);return r?r.done:false;}
 function dayCompletion(n){const am=visibleTasks(n,'am'),pm=visibleTasks(n,'pm');const total=am.length+pm.length;if(!total)return {done:0,total:0,pct:0};let done=0;am.forEach(x=>{if(taskDone(n,'am',x.i))done++;});pm.forEach(x=>{if(taskDone(n,'pm',x.i))done++;});return {done,total,pct:Math.round(done/total*100)};}
+// Days of this cycle that are already over (0-14). Today is not finished, so it is not counted.
+let finishedDays=0;
 function computeToday(){
-if(!S.cycle||!S.cycle.start_date){todayDay=1;return;}
+if(!S.cycle||!S.cycle.start_date){todayDay=1;finishedDays=0;return;}
 const start=new Date(String(S.cycle.start_date).slice(0,10)+'T00:00:00');
 const now=new Date();now.setHours(0,0,0,0);
-const diff=Math.floor((now-start)/86400000);
+const diff=Math.round((now-start)/86400000);
 todayDay=(isNaN(diff)||diff<0)?1:(diff>13?14:diff+1);
+finishedDays=(isNaN(diff)||diff<0)?0:Math.min(diff,14);
 }
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 // ---- Strength logging: exercises written as sets x reps (e.g. "Bench press 4x6-8") get a max-weight box;
@@ -483,18 +486,21 @@ el.onclick=()=>{cur=+el.dataset.day;showTab('today');renderToday();window.scroll
 });
 }
 function computeSummary(){
-let done=0,total=0,best={n:0,pct:-1},worst={n:0,pct:101};
+let done=0,total=0,soFarDone=0,soFarTotal=0,best={n:0,pct:-1},worst={n:0,pct:101};
 const per=[];
 for(let n=1;n<=14;n++){
 const c=dayCompletion(n);
 done+=c.done;total+=c.total;
+const over=n<=finishedDays;
+if(over){soFarDone+=c.done;soFarTotal+=c.total;}
 per.push({n,pct:c.pct,done:c.done,total:c.total});
-if(c.total){if(c.pct>best.pct)best={n,pct:c.pct};if(c.pct<worst.pct)worst={n,pct:c.pct};}
+if(c.total){if(c.pct>best.pct)best={n,pct:c.pct};if(over&&c.pct<worst.pct)worst={n,pct:c.pct};}
 }
 const ws=S.weights.slice().sort((a,b)=>a.day_num-b.day_num);
 const wStart=ws.length?+ws[0].weight_kg:null;
 const wEnd=ws.length?+ws[ws.length-1].weight_kg:null;
-return {pct:total?Math.round(done/total*100):0,done,total,best,worst,per,wStart,wEnd};
+// pct covers the whole cycle and is what gets saved in history; pctSoFar covers finished days only.
+return {pct:total?Math.round(done/total*100):0,pctSoFar:soFarTotal?Math.round(soFarDone/soFarTotal*100):null,done,total,best,worst,per,wStart,wEnd};
 }
 function renderWeightChart(){
 const el=$('weightChart');if(!el)return;
@@ -513,7 +519,7 @@ el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" preserv
 function renderSummary(){
 const s=computeSummary();
 renderWeightChart();
-$('sPct').textContent=s.pct+'%';
+$('sPct').textContent=s.pctSoFar!=null?s.pctSoFar+'%':'—';
 $('sTasks').textContent=s.done+'/'+s.total;
 $('sBest').textContent=s.best.pct>=0?dayName(s.best.n)+' ·'+s.best.pct+'%':'—';
 $('sWorst').textContent=s.worst.pct<=100?dayName(s.worst.n)+' ·'+s.worst.pct+'%':'—';
