@@ -78,6 +78,9 @@ body{max-width:520px;margin:0 auto;padding-bottom:120px;min-height:100vh}
 .ct-main{width:100%;min-height:76px;margin-top:14px;border-radius:16px;font-size:22px;font-weight:800;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--text);touch-action:manipulation}
 .ct-main.go{background:var(--accent);border-color:var(--accent);color:var(--ink)}
 .ct-main:disabled,.ct-btns button:disabled{opacity:.4;cursor:default}
+.ct-watch{width:100%;margin-top:12px;padding:11px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--muted);font-size:14px;font-weight:700;cursor:pointer}
+.ct-watch.on{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,var(--border))}
+.ct-wnote{font-size:12px;color:var(--muted);text-align:center;margin-top:6px}.ct-wnote:empty{display:none}
 .ct-times{margin-top:12px;padding-top:10px;border-top:1px solid var(--border);font-size:13px;color:var(--muted)}
 .ct-times div{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
 .ct-times b{color:var(--text)}.ct-times b.pr{color:var(--accent)}
@@ -420,13 +423,14 @@ function ctTimeRef(n,s,info,kind){const t=dayData(n).title||'Circuit';return {i:
 function isCircuitKey(k){return / \u00b7 (full session x\d+|best round)$/.test(k);}
 function ctSaveBest(kind,sec){const ref=ctTimeRef(CT.n,CT.s,CT.info,kind);const v=Math.round(sec);if(!(v>0))return;const prev=metricVal(CT.n,'mode',ref.i,'time_s');if(prev===''||v<prev)setMetric(CT.n,'mode',ref.i,'time_s',String(v),ref.label);}
 function ctCloseRound(){if(CT.roundT!=null&&!CT.roundSkipped){CT.best=CT.best==null?CT.roundT:Math.min(CT.best,CT.roundT);ctSaveBest('round',CT.roundT);}CT.roundT=null;}
-function ctTimesHTML(n,s,info){return ['total','round'].map(k=>{const ref=ctTimeRef(n,s,info,k);const v=metricVal(n,'mode',ref.i,'time_s');const h=history(metricKey(ref.label),n,'time_s');const p=[];if(v!=='')p.push('today <b>'+fmtMin(v)+'</b>');if(h){if(h.last!=null&&h.last!==h.best)p.push('last '+fmtMin(h.last));p.push('best '+fmtMin(h.best));}
+function ctTimesHTML(n,s,info){return ['total','round'].map(k=>{const ref=ctTimeRef(n,s,info,k);const v=metricVal(n,'mode',ref.i,'time_s');const h=history(metricKey(ref.label),n,'time_s');const p=[];if(v!=='')p.push(dayWord(n)+' <b>'+fmtMin(v)+'</b>');if(h){if(h.last!=null&&h.last!==h.best)p.push('last '+fmtMin(h.last));p.push('best '+fmtMin(h.best));}
 return '<div><span>'+(k==='total'?'Full session':'Best round')+'</span><span>'+(p.length?p.join(' \u00b7 '):'\u2014')+(v!==''&&h&&v<h.best&&!isLight(cid(),n)?' <b class="pr">New best!</b>':'')+'</span></div>';}).join('');}
 function ctAfter(){const last=CT.idx>=CT.info.stations.length-1;
 if(!last){CT.phase='paused';beep(880);return;}
 CT.roundT=CT.roundAt!=null?(Date.now()-CT.roundAt)/1000:null;
 if(CT.round<CT.info.rounds){CT.phase='rest';CT.remaining=CT.info.rest;CT.endAt=Date.now()+CT.remaining*1000;CT._lastBeep=null;beep(523,.35);ctRun();return;}
-CT.phase='done';ctStop();wake(false);beep(1047,.5);
+CT.phase='done';ctStop();wake(false);setTimeout(()=>{if(!ctActive())wrStop();ctPaint();},20000); // leave the total time on the watch for a moment
+beep(1047,.5);
 ctCloseRound();CT.total=CT.t0!=null?(Date.now()-CT.t0)/1000:null;if(CT.total!=null&&!CT.skipped)ctSaveBest('total',CT.total);
 const n=CT.n,s=CT.s;CT.info.stations.concat([CT.info.repeat]).forEach(x=>{if(!taskDone(n,s,x.i)){upsertTP(n,s,x.i,true);api('/api/task',{cycle_id:cid(),day_num:n,session:s,task_index:x.i,done:true});}});toast('Circuit complete');renderToday();}
 function ctEndRest(){ctStop();ctCloseRound();CT.roundSkipped=false;CT.round++;CT.idx=0;ctReady();beep(988,.5);}
@@ -453,11 +457,23 @@ ctPaint();}
 function ctReset(){if(!CT)return;if(ctActive()&&!confirm('Restart the circuit from round 1? Saved times are kept.'))return;clearInterval(CT.timer);wake(false);CT=ctFresh(CT.n,CT.s,CT.info);ctPaint();}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ctActive())wake(true);});
 setInterval(()=>{if(ctActive()&&!CT.running)ctPaint();},1000); // keeps the total time moving while paused
+// ---- Apple Watch control (optional): the phone plays a near-silent sound, so Now Playing on the watch
+// (or headphone buttons) can press the big button with play/pause, and Redo with next. Choice kept on this device.
+let WR={on:false,audio:null,live:false,shown:''};try{WR.on=localStorage.getItem('watchControl')==='1';}catch(e){}
+function wrSound(){const rate=8000,n=rate*20,b=new ArrayBuffer(44+n*2),v=new DataView(b);const w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);for(let i=0;i<n;i++)v.setInt16(44+i*2,i%2?1:-1,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));}
+function wrPress(redo){if(!WR.on||!CT||!(ctActive()||(CT.n===cur&&$('ct-'+CT.s))))return;if(redo)ctRedo();else ctMain();wrKeep();}
+function wrKeep(){if(!WR.live||!WR.audio)return;if(WR.audio.paused)WR.audio.play().catch(()=>{WR.live=false;ctPaint();});try{navigator.mediaSession.playbackState='playing';}catch(e){}}
+function wrStart(){if(!WR.on||WR.live||!('mediaSession' in navigator))return;if(!WR.audio){WR.audio=new Audio(wrSound());WR.audio.loop=true;WR.audio.addEventListener('pause',()=>{if(WR.live)setTimeout(wrKeep,50);});}
+WR.live=true;WR.audio.play().then(()=>{[['play',0],['pause',0],['nexttrack',1]].forEach(([a,redo])=>{try{navigator.mediaSession.setActionHandler(a,()=>wrPress(redo));}catch(e){}});WR.shown='';wrKeep();ctPaint();}).catch(()=>{WR.live=false;ctPaint();toast('Watch control could not start');});}
+function wrStop(){WR.live=false;if(WR.audio)WR.audio.pause();try{['play','pause','nexttrack'].forEach(a=>navigator.mediaSession.setActionHandler(a,null));navigator.mediaSession.playbackState='none';}catch(e){}}
+function wrToggle(){if(WR.on&&!WR.live){wrStart();return;}WR.on=!WR.on;try{localStorage.setItem('watchControl',WR.on?'1':'0');}catch(e){}if(WR.on)wrStart();else wrStop();ctPaint();}
+function wrShow(title,sub){if(!WR.live||!window.MediaMetadata||WR.shown===title+sub)return;WR.shown=title+sub;try{navigator.mediaSession.metadata=new MediaMetadata({title,artist:sub});}catch(e){}}
+function dayWord(n){return n===todayDay?'today':'this day';}
 function ctPaint(){if(!CT||CT.n!==cur)return;const el=$('ct-'+CT.s);if(!el)return;const info=CT.info,sts=info.stations,st=ctStation(),p=CT.phase;
 const q=c=>el.querySelector(c),set=(c,t)=>{const x=q(c);if(x.textContent!==t)x.textContent=t;};
 const pos='Exercise '+(CT.idx+1)+' of '+sts.length,nxt=sts[CT.idx+1];
 const after=nxt?'Next: '+ctName(nxt.t):(CT.round<info.rounds?'Next: rest':'Last exercise');
-const res=CT.result?(CT.result.short?'Under 1 s: not saved':CT.result.better?'Saved \u2713':'Best today '+CT.result.best.toFixed(1)+' s'):'';
+const res=CT.result?(CT.result.short?'Under 1 s: not saved':CT.result.better?'Saved \u2713':'Best '+dayWord(CT.n)+' '+CT.result.best.toFixed(1)+' s'):'';
 set('.ct-round','Round '+Math.min(CT.round,info.rounds)+' of '+info.rounds+(CT.t0!=null&&p!=='done'?' \u00b7 '+fmtMin((Date.now()-CT.t0)/1000):''));
 const th=ctTimesHTML(CT.n,CT.s,info);if(CT._th!==th||!q('.ct-times').innerHTML){q('.ct-times').innerHTML=th;CT._th=th;}
 q('.ct-phase').className='ct-phase'+(p==='rest'||p==='count'?' rest':p==='done'?' done':'');
@@ -470,6 +486,8 @@ else if(p==='paused'){ph=res||pos+' done';tm=CT.result?CT.result.v.toFixed(1)+' 
 else if(p==='rest'){ph='Rest';tm=fmt(CT.remaining);nm=CT.result?'Last: '+CT.result.v.toFixed(1)+' s \u00b7 '+res:'Rest before round '+(CT.round+1);nx='Next: '+ctName(sts[0].t);btn='Skip rest';}
 else{ph='Circuit complete';tm=CT.total!=null?fmtMin(CT.total):'\u2713';nm=CT.best!=null?'Fastest round '+fmtMin(CT.best):info.rounds+' rounds finished';nx=CT.skipped?'Exercise skipped: full session time not saved':'Full session time';btn='Finished';}
 set('.ct-phase',ph);set('.ct-time',tm);set('.ct-name',nm);set('.ct-next',nx);
+wrShow(p==='done'?'Circuit complete':btn+' \u00b7 '+(p==='rest'?'round '+(CT.round+1):p==='paused'?ctName(nxt.t):ctName(st.t)),p==='done'?tm:p==='paused'?(CT.result?tm+' \u00b7 ':'')+ph:'Round '+CT.round+' of '+info.rounds);
+const wb=q('[data-ct=watch]');wb.classList.toggle('on',WR.on);set('[data-ct=watch]','Apple Watch control: '+(WR.on?'on':'off'));set('.ct-wnote',!WR.on?'':WR.live?'On the watch, open Now Playing: play/pause is the big button, next is Redo':'Tap Start here, or this button, to connect the watch');
 const b=q('[data-ct=main]');set('[data-ct=main]',btn);b.classList.toggle('go',['ready','work','paused'].includes(p));b.disabled=p==='done';
 q('[data-ct=redo]').disabled=!['work','paused','rest'].includes(p);q('[data-ct=skip]').disabled=!['ready','count','work','paused'].includes(p);
 document.querySelectorAll('#'+CT.s+'Card .task.station').forEach(r=>r.classList.toggle('now',['ready','count','work'].includes(p)&&ctActive()&&+r.dataset.i===st.i));}
@@ -483,7 +501,7 @@ const info=circuitInfo(tasks);
 if(!info){tasks.forEach(x=>{h+=taskRow(n,sess,x);});h+='</div>';return h;}
 if(!CT||CT.key!==ctKey(n,sess)){if(ctActive()){/* keep the circuit in progress of another day alive */}else CT=ctFresh(n,sess,info);}
 info.before.forEach(x=>{h+=taskRow(n,sess,x);});
-h+='<div class="circuit" id="ct-'+sess+'"><div class="ct-top"><span class="ct-phase">Ready</span><span class="ct-round"></span></div><div class="ct-time">0:00</div><div class="ct-name"></div><div class="ct-next"></div><button data-ct="main" class="ct-main go">Start</button><div class="ct-btns"><button data-ct="redo" disabled>Redo</button><button data-ct="skip">Skip</button><button data-ct="reset">Reset</button></div><div class="ct-times"></div></div>';
+h+='<div class="circuit" id="ct-'+sess+'"><div class="ct-top"><span class="ct-phase">Ready</span><span class="ct-round"></span></div><div class="ct-time">0:00</div><div class="ct-name"></div><div class="ct-next"></div><button data-ct="main" class="ct-main go">Start</button><div class="ct-btns"><button data-ct="redo" disabled>Redo</button><button data-ct="skip">Skip</button><button data-ct="reset">Reset</button></div><div class="ct-times"></div><button data-ct="watch" class="ct-watch"></button><div class="ct-wnote"></div></div>';
 info.stations.forEach(st=>{h+=taskRow(n,sess,{i:st.i,t:st.t},'station',st.secs?fmt(st.secs):(metricFields(st.t).length?'':'reps'));});
 h+=taskRow(n,sess,info.repeat,'',info.rounds+' rounds · '+fmt(info.rest)+' rest');
 info.after.forEach(x=>{h+=taskRow(n,sess,x);});
@@ -505,7 +523,7 @@ document.querySelectorAll('#amCard [data-metric],#pmCard [data-metric]').forEach
 inp.onclick=e=>e.stopPropagation();
 inp.oninput=()=>{const ss=inp.dataset.sess,ii=+inp.dataset.i;const d=dayData(cur);const t=parseTasks(ss==='am'?d.am_tasks:d.pm_tasks)[ii];setMetric(cur,ss,ii,inp.dataset.metric,inp.value.trim(),stripTag(t||''));const row=inp.closest('.task');const lb=row&&row.querySelector('.label');if(lb){const old=lb.querySelector('.rec');const tmp=document.createElement('div');tmp.innerHTML=recHTML(cur,ss,{t:stripTag(t||''),i:ii});const nw=tmp.firstChild;if(old&&nw)old.replaceWith(nw);else if(nw)lb.appendChild(nw);}};
 });
-document.querySelectorAll('.circuit [data-ct]').forEach(b=>{b.onclick=e=>{e.stopPropagation();const a=b.dataset.ct;const s=b.closest('.circuit').id.slice(3);if(!CT||CT.key!==ctKey(cur,s)){if(CT&&CT.running){toast('Another circuit is running');return;}CT=ctFresh(cur,s,circuitInfo(visibleTasks(cur,s)));}if(a==='main')ctMain();else if(a==='redo')ctRedo();else if(a==='skip')ctSkip();else ctReset();};});
+document.querySelectorAll('.circuit [data-ct]').forEach(b=>{b.onclick=e=>{e.stopPropagation();const a=b.dataset.ct;const s=b.closest('.circuit').id.slice(3);if(!CT||CT.key!==ctKey(cur,s)){if(CT&&CT.running){toast('Another circuit is running');return;}CT=ctFresh(cur,s,circuitInfo(visibleTasks(cur,s)));}if(a==='watch')wrToggle();else if(a==='main'){wrStart();ctMain();}else if(a==='redo')ctRedo();else if(a==='skip')ctSkip();else ctReset();};});
 if(CT&&CT.n===cur)ctPaint();
 }
 function renderChecklist(){if(!document.getElementById('checklist'))return;
