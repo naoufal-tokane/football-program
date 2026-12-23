@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Watch remote test</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0B0F0C;color:#F2F5F0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;line-height:1.4}
+main{max-width:520px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:0 0 6px}
+p{margin:0 0 10px;color:#9AA59C}
+section{background:#151A16;border:1px solid #232A24;border-radius:18px;padding:16px;margin-top:14px}
+button{width:100%;min-height:64px;border-radius:14px;border:1px solid #232A24;background:#C6F432;color:#0B0F0C;font-size:19px;font-weight:800;touch-action:manipulation}
+button.alt{background:#0B0F0C;color:#F2F5F0;min-height:48px;font-size:15px;margin-top:8px}
+button:disabled{opacity:.4}
+.big{font-size:84px;font-weight:800;text-align:center;line-height:1.1;font-variant-numeric:tabular-nums}
+.mid{text-align:center;font-weight:700;min-height:24px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #232A24}
+.row b{font-variant-numeric:tabular-nums}
+#pad{min-height:120px;background:#0B0F0C;color:#F2F5F0}
+#pad.go{background:#C6F432;color:#0B0F0C}
+#log{font:13px/1.5 ui-monospace,Menlo,monospace;color:#9AA59C;white-space:pre-wrap;min-height:20px}
+</style>
+</head>
+<body>
+<main>
+<h1>Watch remote test</h1>
+<p>Nothing here is saved, and it does not touch your training data. Stop your music first.</p>
+
+<section>
+<h2>1. Connect</h2>
+<p id="status">Tap Connect, then open Now Playing on your watch.</p>
+<button id="connect">Connect</button>
+</section>
+
+<section>
+<h2>2. Count the taps</h2>
+<p>Tap play/pause on the watch 10 times. This should reach 10.</p>
+<div class="big" id="count">0</div>
+<div class="mid" id="last"></div>
+<div class="row"><span>Next / previous taps</span><b id="skips">0</b></div>
+<button class="alt" id="reset">Reset to 0</button>
+</section>
+
+<section>
+<h2>3. Measure the delay</h2>
+<p>When the box turns green and beeps, tap as fast as you can. Do 5 on the phone, then 5 on the watch.</p>
+<button id="pad" disabled>Connect first</button>
+<div class="row"><span>Phone, middle value</span><b id="rPhone">-</b></div>
+<div class="row"><span>Watch, middle value</span><b id="rWatch">-</b></div>
+<div class="row"><span>Extra delay on the watch</span><b id="rDiff">-</b></div>
+</section>
+
+<section>
+<h2>What the phone received</h2>
+<div id="log">Nothing yet</div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let audio=null,ac=null,count=0,skips=0,lines=[];
+let phase='off',goAt=0,timer=null;           // reaction test: off, wait, go
+const times={phone:[],watch:[]};
+
+// 20 s of near-silent sound: the phone only offers media controls while something is playing.
+function quietWav(){const rate=8000,n=rate*20,b=new ArrayBuffer(44+n*2),v=new DataView(b);const s=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};
+s(0,'RIFF');v.setUint32(4,36+n*2,true);s(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);s(36,'data');v.setUint32(40,n*2,true);
+for(let i=0;i<n;i++)v.setInt16(44+i*2,i%2?1:-1,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));}
+
+function log(t){lines.unshift(new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})+'  '+t);lines=lines.slice(0,14);$('log').textContent=lines.join('\n');}
+function beep(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=988;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.25);o.start();o.stop(ac.currentTime+.25);}catch(e){}}
+function title(t){if('mediaSession' in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:t,artist:'Watch remote test'});}
+function keepPlaying(){if(audio&&audio.paused)audio.play().catch(()=>log('could not restart the sound'));if('mediaSession' in navigator)navigator.mediaSession.playbackState='playing';}
+
+function remote(name){
+  const at=Date.now();
+  if(name==='play'||name==='pause'){
+    count++;$('count').textContent=count;$('last').textContent='Received: '+name;log(name);title('Tap '+count+' received');react('watch',at);
+  }else{skips++;$('skips').textContent=skips;$('last').textContent='Received: '+name;log(name);title(name);}
+  keepPlaying();
+}
+
+async function connect(){
+  if(!('mediaSession' in navigator)){$('status').textContent='This browser has no media controls. Try Safari.';return;}
+  if(!audio){audio=new Audio(quietWav());audio.loop=true;audio.setAttribute('playsinline','');
+    audio.addEventListener('pause',()=>{log('sound was paused by the phone');setTimeout(keepPlaying,50);});}
+  beep();
+  try{await audio.play();}catch(e){$('status').textContent='The phone blocked the sound. Tap Connect again.';log('blocked: '+e.name);return;}
+  [['play','play'],['pause','pause'],['nexttrack','next'],['previoustrack','previous']].forEach(([a,n])=>{try{navigator.mediaSession.setActionHandler(a,()=>remote(n));}catch(e){log(n+' is not supported');}});
+  title('Ready: tap play/pause');navigator.mediaSession.playbackState='playing';
+  $('status').textContent='Connected. On the watch, open Now Playing: it should say "Ready: tap play/pause".';
+  $('connect').textContent='Connect again';$('pad').disabled=false;if(phase==='off')$('pad').textContent='Tap to start';
+  log('connected');
+}
+
+function arm(){phase='wait';$('pad').className='';$('pad').textContent='Wait for green...';clearTimeout(timer);timer=setTimeout(()=>{phase='go';goAt=Date.now();$('pad').className='go';$('pad').textContent='TAP!';beep();},2000+Math.random()*3000);}
+function middle(a){if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;}
+function sec(ms){return (ms/1000).toFixed(2)+' s';}
+function react(src,at){
+  if(phase==='off'){if(src==='phone')arm();return;}
+  if(phase==='wait'){clearTimeout(timer);$('pad').textContent='Too early. Wait for green...';timer=setTimeout(arm,900);return;}
+  times[src].push(at-goAt);log(src+' reaction '+sec(at-goAt));
+  const p=middle(times.phone),w=middle(times.watch);
+  $('rPhone').textContent=p==null?'-':sec(p)+' ('+times.phone.length+')';$('rWatch').textContent=w==null?'-':sec(w)+' ('+times.watch.length+')';
+  $('rDiff').textContent=p==null||w==null?'-':(w-p>=0?'+':'-')+sec(Math.abs(w-p));
+  arm();
+}
+$('connect').onclick=connect;
+$('pad').onclick=()=>react('phone',Date.now());
+$('reset').onclick=()=>{count=0;skips=0;$('count').textContent='0';$('skips').textContent='0';$('last').textContent='';};
+</script>
+</body>
+</html>
