@@ -9,6 +9,14 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet"/>
 <title>Catorce</title>
 <link rel="icon" type="image/svg+xml" href="/logo.svg"/>
+<script>
+/* Marks the test site. Only these two addresses use the test database, so the live app never shows it. */
+if(['the-catorce-test.vercel.app','the-catorce-git-test-ftp9.vercel.app'].includes(location.hostname)){
+  document.documentElement.classList.add('is-test');
+  document.title='TEST - Catorce';
+  document.querySelector('link[rel=icon]').href='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#FFB020"/><path d="M14 16H50V26H37V50H27V26H14Z" fill="#0B0F0C"/></svg>');
+}
+</script>
 <style>
 :root{--bg:#0b0f14;--card:#161c24;--border:#222b36;--text:#f5f7fa;--muted:#8a94a6;--accent:#2563eb;--accent-bright:#3b82f6;--am:#38bdf8;--radius:16px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -175,6 +183,10 @@ html,body{font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,A
 .cyc .cl{font-size:13px;font-weight:600}.cyc .cl small{display:block;font-size:11px;font-weight:400;color:var(--muted)}
 .cbar{height:10px;border-radius:5px;background:var(--border);overflow:hidden}.cbar i{display:block;height:100%;border-radius:5px;background:var(--accent)}
 .cyc .cp{text-align:right;font-size:13px;font-weight:700}
+.is-test{--testbar:calc(26px + env(safe-area-inset-top))}
+.is-test::before{content:"TEST SITE - changes here don't affect the live app";position:fixed;top:0;left:0;right:0;z-index:200;height:var(--testbar);padding-top:env(safe-area-inset-top);display:flex;align-items:center;justify-content:center;background:#FFB020;color:#0B0F0C;font-size:12px;font-weight:700;pointer-events:none}
+.is-test body{padding-top:var(--testbar)}
+.is-test .header,.is-test .authwrap,.is-test .sheetbg{top:var(--testbar)}
 </style>
 </head>
 <body>
